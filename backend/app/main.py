@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from neo4j import AsyncGraphDatabase
 from pymongo import AsyncMongoClient
@@ -68,6 +69,23 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="KEEP", lifespan=lifespan)
 # The dashboard (Next.js dev server) reads from the API in the browser.
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["GET", "POST"], allow_headers=["*"])
+
+
+# Only these may be called through the public tunnel. Everything else has no login, so it stays local.
+PUBLIC_PATHS = {"/github/webhook", "/health"}
+
+
+def is_public_path(path: str) -> bool:
+    return path in PUBLIC_PATHS
+
+
+@app.middleware("http")
+async def block_private_paths_from_tunnel(request: Request, call_next):
+    # cloudflared sets this header on tunnelled requests and callers cannot remove it.
+    # This covers the tunnel only: a public server deployment needs real authentication.
+    if "cf-connecting-ip" in request.headers and not is_public_path(request.url.path):
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    return await call_next(request)
 
 
 async def check_mongodb(client: AsyncMongoClient) -> bool:
