@@ -27,6 +27,9 @@ class GH:
     def __init__(self):
         self.posted = []
 
+    async def user_permission(self, repo, username):
+        return "write"
+
     async def comment(self, r, n, b):
         self.posted.append(b)
         return {}

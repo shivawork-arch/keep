@@ -156,6 +156,9 @@ def test_approve_command_activates_rule(monkeypatch):
     class C:
         posted = []
 
+        async def user_permission(self, repo, username):
+            return "write"
+
         async def comment(self, r, n, b):
             self.posted.append(b)
 

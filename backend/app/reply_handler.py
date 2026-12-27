@@ -8,6 +8,7 @@ A command can name decisions ("keep: intentional KEEP-D-001 — reason"); otherw
 the decisions flagged in this PR's latest KEEP review.
 """
 
+import logging
 import re
 
 from pydantic import BaseModel
@@ -16,9 +17,13 @@ from app.ask import answer, ask_comment
 from app.claude import ClaudeError, ask_claude
 from app.onboarding import brief
 from app.patterns import set_pattern_status
+from app.github_api import GitHubError
 from app.models import Confidence, DecisionIn, Origin
 from app.store import get_decision, save_decision, supersede
 
+log = logging.getLogger("keep")
+
+MAY_COMMAND = {"admin", "write"}  # GitHub permission levels that may change or use the memory
 COMMAND = re.compile(r"^\s*keep:\s*(intentional|accidental|discuss|ask|onboard|approve)\b(.*)$", re.IGNORECASE | re.DOTALL)
 IDS = re.compile(r"KEEP-D-\d{3,}")
 REASON_SPLIT = re.compile(r"^[\s\-–—:]+")
@@ -34,7 +39,7 @@ class ReplyRequest(BaseModel):
 
 
 class ReplyOutcome(BaseModel):
-    action: str  # intentional | accidental | discuss | ask | onboard | unknown | no_target | needs_reason
+    action: str  # refused | intentional | accidental | discuss | ask | onboard | unknown | no_target | needs_reason
     targets: list[str] = []
     created: list[str] = []
     comment: str | None = None
@@ -81,7 +86,20 @@ async def write_override(settings, db, old, reason: str) -> dict:
                 "future_implication": f"{old.future_implication}, except: {reason}"}
 
 
+async def may_command(gh, repo: str, author: str) -> bool:
+    """Only people who can write to the repo may command KEEP. If GitHub can't say, the answer is no."""
+    try:
+        return await gh.user_permission(repo, author) in MAY_COMMAND
+    except GitHubError as e:
+        log.warning("Could not check %s's permission on %s: %s", author, repo, e)
+        return False
+
+
 async def handle_reply(settings, db, driver, embedder, gh, req: ReplyRequest) -> ReplyOutcome:
+    if not await may_command(gh, req.repo, req.author):
+        # No comment back: strangers must not be able to make KEEP post or spend Claude calls.
+        log.warning("Refused a keep: command from %s on %s#%s", req.author, req.repo, req.number)
+        return ReplyOutcome(action="refused")
     command, named, reason = parse(req.text)
     if command == "ask":
         question = COMMAND.match(req.text.strip()).group(2).strip(" :—-")

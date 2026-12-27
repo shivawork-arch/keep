@@ -86,6 +86,7 @@ Tests: `cd backend; pytest -q` and `cd dashboard; npm test` (needs Node 22.18+).
 - **Backend:** every endpoint needs the `X-KEEP-Key` header, except `/github/webhook` (GitHub signs those calls) and
   `/health`. Through the public tunnel only those two are reachable.
 - **Dashboard:** one password. The browser never sees the backend key; the dashboard's server adds it.
+- **`keep:` commands:** only people with write access to the repo. KEEP ignores anyone else.
 
 ## Known limits
 
