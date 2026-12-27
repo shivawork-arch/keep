@@ -1,5 +1,6 @@
-// All reads go to the KEEP FastAPI backend. The browser calls it directly (CORS allows localhost:3000).
-export const API = process.env.NEXT_PUBLIC_KEEP_API ?? "http://localhost:8000";
+// The browser talks only to this dashboard's own server, which checks the login and passes the call on
+// to the KEEP backend (src/app/api/keep).
+const API = "/api/keep";
 
 export type NodeKind = "decision" | "file" | "person" | "pattern" | "incident";
 
@@ -53,10 +54,33 @@ export interface LedgerEntry {
   summary: string;
 }
 
-export async function get<T>(path: string): Promise<T> {
-  const r = await fetch(`${API}${path}`, { cache: "no-store" });
-  if (!r.ok) throw new Error(`${path} -> ${r.status}`);
-  return r.json() as Promise<T>;
+async function send<T>(url: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(url, { cache: "no-store", ...init });
+  if (r.ok) return r.json() as Promise<T>;
+  const detail = await r.json().then((j) => j.detail).catch(() => null);
+  throw new HttpError(typeof detail === "string" ? detail : `${url} failed (${r.status})`, r.status);
+}
+
+class HttpError extends Error {
+  constructor(message: string, readonly status: number) { super(message); }
+}
+
+/** Calls to KEEP: an expired login goes back to the login page. */
+async function keep<T>(path: string, init?: RequestInit): Promise<T> {
+  try {
+    return await send<T>(`${API}${path}`, init);
+  } catch (e) {
+    if (e instanceof HttpError && e.status === 401) window.location.assign("/login");
+    throw e;
+  }
+}
+
+function postJson(body: unknown): RequestInit {
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+}
+
+export function get<T>(path: string): Promise<T> {
+  return keep<T>(path);
 }
 
 export interface AskAnswer {
@@ -64,15 +88,15 @@ export interface AskAnswer {
   cited: { id: string; title: string; status: string }[];
 }
 
-export async function ask(question: string): Promise<AskAnswer> {
-  const r = await fetch(`${API}/ask`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question }),
-  });
-  if (!r.ok) {
-    const detail = await r.json().then((j) => j.detail).catch(() => r.statusText);
-    throw new Error(typeof detail === "string" ? detail : `Ask failed (${r.status})`);
-  }
-  return r.json() as Promise<AskAnswer>;
+export function ask(question: string): Promise<AskAnswer> {
+  return keep<AskAnswer>("/ask", postJson({ question }));
+}
+
+export async function login(password: string): Promise<void> {
+  await send("/api/login", postJson({ password }));
+}
+
+export async function logout(): Promise<void> {
+  await send("/api/logout", { method: "POST" });
+  window.location.assign("/login");
 }
