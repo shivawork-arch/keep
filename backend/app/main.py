@@ -1,9 +1,9 @@
+import hmac
 import logging
 from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from neo4j import AsyncGraphDatabase
@@ -67,11 +67,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="KEEP", lifespan=lifespan)
-# The dashboard (Next.js dev server) reads from the API in the browser.
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["GET", "POST"], allow_headers=["*"])
 
-
-# Only these may be called through the public tunnel. Everything else has no login, so it stays local.
+# Open without a key: GitHub signs its webhook calls, and /health only says what is up.
+# These are also the only paths reachable through the public tunnel.
 PUBLIC_PATHS = {"/github/webhook", "/health"}
 
 
@@ -79,12 +77,22 @@ def is_public_path(path: str) -> bool:
     return path in PUBLIC_PATHS
 
 
+def has_valid_key(request: Request) -> bool:
+    sent = request.headers.get("x-keep-key", "")
+    # Compare bytes: compare_digest rejects non-ASCII str. It takes the same time whether or not it matches.
+    return hmac.compare_digest(sent.encode(), request.app.state.settings.keep_api_key.encode())
+
+
 @app.middleware("http")
-async def block_private_paths_from_tunnel(request: Request, call_next):
+async def guard_private_paths(request: Request, call_next):
+    """Runs before every route, so a new endpoint is locked unless it is added to PUBLIC_PATHS."""
+    if is_public_path(request.url.path):
+        return await call_next(request)
     # cloudflared sets this header on tunnelled requests and callers cannot remove it.
-    # This covers the tunnel only: a public server deployment needs real authentication.
-    if "cf-connecting-ip" in request.headers and not is_public_path(request.url.path):
+    if "cf-connecting-ip" in request.headers:
         return JSONResponse({"detail": "Not Found"}, status_code=404)
+    if not has_valid_key(request):
+        return JSONResponse({"detail": "Missing or wrong X-KEEP-Key header"}, status_code=401)
     return await call_next(request)
 
 

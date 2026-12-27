@@ -8,7 +8,7 @@ from app.onboarding import brief
 from app.patterns import PatternIn, save_pattern
 from app.reply_handler import ReplyRequest, handle_reply
 from app.store import save_decision, supersede
-from tests.fakes import FakeDB, FakeDriver, FakeEmbedder
+from tests.fakes import API_KEY, FakeDB, FakeDriver, FakeEmbedder
 
 S = SimpleNamespace(review_k=5, review_min_score=0.0)
 
@@ -99,9 +99,9 @@ def test_ask_endpoint(monkeypatch):
         return "Thundering herd (KEEP-D-001).", [d]
 
     monkeypatch.setattr(main, "answer", fake_answer)
-    main.app.state.settings = SimpleNamespace()
+    main.app.state.settings = SimpleNamespace(keep_api_key=API_KEY)
     main.app.state.db, main.app.state.neo4j, main.app.state.embedder = FakeDB(), FakeDriver(), FakeEmbedder()
-    c = TestClient(main.app)
+    c = TestClient(main.app, headers={"X-KEEP-Key": API_KEY})
     r = c.post("/ask", json={"question": "  why fixed retries?  "})
     assert r.status_code == 200
     assert r.json() == {"answer": "Thundering herd (KEEP-D-001).",

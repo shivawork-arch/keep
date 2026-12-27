@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
@@ -9,6 +10,9 @@ class Settings(BaseSettings):
     """Backend settings, read from the repo-root .env. Missing fields raise at startup."""
 
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+
+    # Every caller except GitHub must send this in the X-KEEP-Key header. No default: no key, no startup.
+    keep_api_key: str = Field(min_length=32)
 
     mongo_uri: str
     neo4j_uri: str

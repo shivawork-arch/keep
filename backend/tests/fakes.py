@@ -1,6 +1,9 @@
 """In-memory stand-ins for MongoDB, Neo4j and Ollama, so store tests need no services."""
 
 
+API_KEY = "test-key-" + "0" * 32  # not a real key
+
+
 class FakeCollection:
     def __init__(self):
         self.docs = {}
