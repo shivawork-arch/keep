@@ -70,6 +70,7 @@ async function keep<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     return await send<T>(`${API}${path}`, init);
   } catch (e) {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load clears team data from the page
     if (e instanceof HttpError && e.status === 401) window.location.assign("/login");
     throw e;
   }
@@ -98,5 +99,6 @@ export async function login(password: string): Promise<void> {
 
 export async function logout(): Promise<void> {
   await send("/api/logout", { method: "POST" });
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load clears team data from the page
   window.location.assign("/login");
 }

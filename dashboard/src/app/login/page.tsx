@@ -15,7 +15,8 @@ export default function LoginPage() {
     setBusy(true); setError("");
     try {
       await login(password);
-      window.location.assign("/"); // full load, so the new cookie is sent
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load starts clean with the new cookie
+      window.location.assign("/");
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
