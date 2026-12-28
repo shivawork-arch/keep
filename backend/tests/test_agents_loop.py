@@ -210,6 +210,16 @@ def test_intentional_overrides_and_supersedes(monkeypatch):
     assert "replaces **KEEP-D-001**" in gh.posted[0]
 
 
+def test_intentional_marks_the_conflict_as_kept(monkeypatch):
+    fake_claude(monkeypatch, reply_handler, ClaudeError("down"))
+    db = flagged_db()
+    db.pr_reviews.docs["o/r#5"]["conflicts"] = [{"id": "KEEP-D-001", "file": "a.py", "outcome": "open"}]
+    run(handle_reply(S, db, FakeDriver(), FakeEmbedder(), FakeGH(), req("keep: accidental")))
+    assert db.pr_reviews.docs["o/r#5"]["conflicts"][0]["outcome"] == "open"  # still has to be fixed in the code
+    run(handle_reply(S, db, FakeDriver(), FakeEmbedder(), FakeGH(), req("keep: intentional — ok here")))
+    assert db.pr_reviews.docs["o/r#5"]["conflicts"][0]["outcome"] == "kept"
+
+
 def test_intentional_falls_back_if_claude_fails(monkeypatch):
     fake_claude(monkeypatch, reply_handler, ClaudeError("down"))
     db = flagged_db()

@@ -62,6 +62,21 @@ def as_utc(dt):
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
+async def save_incident(db, driver, *, source: str, title: str, url: str | None, created_at: datetime,
+                        decisions: list[str], suspects: list[str], summary: str, sample: bool = False) -> str:
+    incident_id = await next_id(db, Kind.INCIDENT)
+    await db.incidents.insert_one({"_id": incident_id, "source": source, "title": title, "url": url,
+                                   "created_at": created_at, "decisions": decisions, "suspects": suspects,
+                                   "summary": summary, "sample": sample, "needs_sync": False})
+    try:
+        await driver.execute_query(INCIDENT_NODE, id=incident_id, title=title, url=url,
+                                   created_at=created_at.isoformat(), decisions=decisions)
+    except Exception as e:
+        log.warning("Graph write failed for %s: %s", incident_id, e)
+        await db.incidents.update_one({"_id": incident_id}, {"$set": {"needs_sync": True}})
+    return incident_id
+
+
 async def link_incident(settings, db, driver, embedder, gh, req: IncidentRequest,
                         now: datetime | None = None) -> IncidentOutcome:
     now = now or datetime.now(timezone.utc)
@@ -93,17 +108,9 @@ async def link_incident(settings, db, driver, embedder, gh, req: IncidentRequest
         if changed and as_utc(changed[-1].at) >= now - timedelta(days=RECENT_DAYS):
             suspects.append(d.id)
 
-    incident_id = await next_id(db, Kind.INCIDENT)
-    await db.incidents.insert_one({"_id": incident_id, "source": key, "title": issue.get("title"),
-                                   "url": issue.get("html_url"), "created_at": now,
-                                   "decisions": [l["decision_id"] for l in links], "suspects": suspects,
-                                   "summary": summary, "needs_sync": False})
-    try:
-        await driver.execute_query(INCIDENT_NODE, id=incident_id, title=issue.get("title"), url=issue.get("html_url"),
-                                   created_at=now.isoformat(), decisions=[l["decision_id"] for l in links])
-    except Exception as e:
-        log.warning("Graph write failed for %s: %s", incident_id, e)
-        await db.incidents.update_one({"_id": incident_id}, {"$set": {"needs_sync": True}})
+    incident_id = await save_incident(db, driver, source=key, title=issue.get("title"), url=issue.get("html_url"),
+                                      created_at=now, decisions=[l["decision_id"] for l in links], suspects=suspects,
+                                      summary=summary)
 
     if links:
         lines = [f"## KEEP: recorded as {incident_id}", "", summary, "", "Related decisions:", ""]

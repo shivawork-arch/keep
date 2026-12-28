@@ -45,14 +45,37 @@ export interface Stats {
   usage: { calls: number; call_cap: number; tokens: number; cost_usd: number };
 }
 
-export interface LedgerEntry {
+/** `answered`: a conflict from before KEEP recorded outcomes, that somebody replied to. */
+export type Outcome = "open" | "fixed" | "kept" | "answered";
+
+export interface Conflict { id: string; file: string | null; outcome: Outcome }
+
+export interface Review {
   id: string;
-  branch: string;
+  number: number;
+  title: string | null;
+  url: string | null;
+  reviewed_at: string;
+  conflicts: Conflict[];
+  sample: boolean;
+}
+
+export interface Commit {
+  id: string;
   authors: string[];
   date: string;
-  domains: string[];
-  breaking_risk: string;
+  risk: "LOW" | "MEDIUM" | "HIGH";
   summary: string;
+  files: string[];
+  sample: boolean;
+}
+
+export interface Activity {
+  reviews: Review[];
+  commits: Commit[];
+  usage: { date: string; calls: number }[];
+  gaps: { file: string; commits: number }[];
+  out_of_step: number | null; // null: the graph database did not answer
 }
 
 async function send<T>(url: string, init?: RequestInit): Promise<T> {

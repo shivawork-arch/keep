@@ -268,6 +268,28 @@
       "decided_by": ["keep-demo-ana"],
       "files": ["src/shipping/carriers.py"],
       "confidence": "MEDIUM"
+    },
+    {
+      "title": "Cache product pages for an hour",
+      "decision": "Cache whole product pages for one hour",
+      "rejected": "No page cache",
+      "reason": "Product pages took 2 seconds at peak times",
+      "future_implication": "Product pages may be up to an hour old",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-lee"],
+      "files": ["src/pages/product.py"],
+      "confidence": "HIGH"
+    },
+    {
+      "title": "Clear page cache when stock changes",
+      "decision": "Keep the page cache, and clear a page as soon as its price or stock changes",
+      "rejected": "Cache whole product pages for one hour",
+      "reason": "Customers ordered at old prices for up to an hour",
+      "future_implication": "Code that changes a price or stock must clear that product's page",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-lee", "keep-demo-mia"],
+      "files": ["src/pages/product.py"],
+      "confidence": "HIGH"
     }
   ],
   "links": [
@@ -283,6 +305,7 @@
     ["KEEP-D-022", "KEEP-D-008"],
     ["KEEP-D-024", "KEEP-D-011"]
   ],
+  "supersedes": [["KEEP-D-025", "KEEP-D-026"]],
   "patterns": [
     {
       "rule": "Use X | None instead of Optional[X]",
@@ -320,5 +343,41 @@
       "good_example": "except httpx.TimeoutException as e:",
       "established_by": ["keep-demo-ana"]
     }
+  ],
+  "incidents": [
+    {"number": 63, "days_ago": 24, "title": "Cancelled orders were shipped", "summary": "A cleanup job overwrote the order status directly, so 40 cancelled orders left the warehouse.", "decisions": ["KEEP-D-020"]},
+    {"number": 95, "days_ago": 13, "title": "Shop down while the shipping API hung", "summary": "Calls without a timeout held every worker for 12 minutes.", "decisions": ["KEEP-D-011", "KEEP-D-010"]}
+  ],
+  "reviews": [
+    {"number": 118, "days_ago": 0.1, "title": "Speed up order export", "conflicts": [{"id": "KEEP-D-007", "file": "src/api/orders.py", "outcome": "open"}, {"id": "KEEP-D-022", "file": "src/reports/orders.py", "outcome": "open"}]},
+    {"number": 117, "days_ago": 0.2, "title": "Retry carrier label calls", "conflicts": [{"id": "KEEP-D-001", "file": "src/shipping/labels.py", "outcome": "fixed"}, {"id": "KEEP-D-011", "file": "src/shipping/labels.py", "outcome": "fixed"}]},
+    {"number": 116, "days_ago": 1, "title": "Add wishlist page", "conflicts": []},
+    {"number": 114, "days_ago": 1.4, "title": "Send receipts from checkout", "conflicts": [{"id": "KEEP-D-021", "file": "src/orders/receipt.py", "outcome": "fixed"}]},
+    {"number": 113, "days_ago": 2, "title": "Clear a product page when its price changes", "conflicts": [{"id": "KEEP-D-025", "file": "src/pages/product.py", "outcome": "kept"}]},
+    {"number": 111, "days_ago": 3, "title": "Bump Postgres driver", "conflicts": []},
+    {"number": 109, "days_ago": 4, "title": "Refund button for support", "conflicts": [{"id": "KEEP-D-006", "file": "src/admin/refunds.py", "outcome": "fixed"}, {"id": "KEEP-D-005", "file": "src/admin/refunds.py", "outcome": "fixed"}]},
+    {"number": 108, "days_ago": 5, "title": "Log failed searches", "conflicts": [{"id": "KEEP-D-018", "file": "src/search/index.py", "outcome": "fixed"}]},
+    {"number": 106, "days_ago": 6, "title": "Tidy basket tests", "conflicts": []},
+    {"number": 101, "days_ago": 9, "title": "Retry refund webhooks", "conflicts": [{"id": "KEEP-D-001", "file": "src/webhooks/refunds.py", "outcome": "fixed"}, {"id": "KEEP-D-006", "file": "src/webhooks/refunds.py", "outcome": "fixed"}]},
+    {"number": 97, "days_ago": 12, "title": "Back off when the tax service is slow", "conflicts": [{"id": "KEEP-D-001", "file": "src/orders/tax.py", "outcome": "fixed"}, {"id": "KEEP-D-011", "file": "src/orders/tax.py", "outcome": "fixed"}]},
+    {"number": 92, "days_ago": 15, "title": "Cache the price list", "conflicts": [{"id": "KEEP-D-002", "file": "src/pages/prices.py", "outcome": "fixed"}]},
+    {"number": 88, "days_ago": 19, "title": "Retry failed queue jobs", "conflicts": [{"id": "KEEP-D-001", "file": "src/queue/worker.py", "outcome": "fixed"}]}
+  ],
+  "commits": [
+    {"sha": "c632140fd61867ca45cb6b251bb25e2c2f074163", "days_ago": 0.12, "author": "keep-demo-mia", "risk": "MEDIUM", "summary": "Clears a product page as soon as its price changes", "files": ["src/pages/product.py", "src/cart/basket.py"]},
+    {"sha": "d9f53884f840052fa299bfb3ff3fe60c3852377b", "days_ago": 0.4, "author": "keep-demo-ana", "risk": "LOW", "summary": "Adds a carrier contract test for return labels", "files": ["src/shipping/carriers.py"]},
+    {"sha": "3820e2e50ba50463c14594a7466de10e9dbc0ce2", "days_ago": 1.1, "author": "keep-demo-mia", "risk": "HIGH", "summary": "Moves every order status change into one module", "files": ["src/orders/status.py", "src/orders/invoice.py"]},
+    {"sha": "5b5c3726115f8ecc75e016d4de7f65d4fb3a69b3", "days_ago": 2.1, "author": "keep-demo-omar", "risk": "LOW", "summary": "Masks email addresses in the search logs", "files": ["src/search/index.py", "src/logging.py"]},
+    {"sha": "5a29e6c6d3600b8737717f25aa75d8b743fc46a2", "days_ago": 3, "author": "keep-demo-omar", "risk": "MEDIUM", "summary": "Reads the daily sales report from the replica", "files": ["src/reports/daily.py", "src/orders/invoice.py"]},
+    {"sha": "b0ebeafca1337f771a8aeb2f1a72e4488b6136c8", "days_ago": 4, "author": "keep-demo-ravi", "risk": "MEDIUM", "summary": "Adds the support refund button behind a feature flag", "files": ["src/admin/refunds.py", "src/flags.py"]},
+    {"sha": "939bbb0ef202b4317284bf533538b63a52a42e1b", "days_ago": 5, "author": "keep-demo-lee", "risk": "LOW", "summary": "Lets customers rename their wishlists", "files": ["src/api/wishlist.py"]},
+    {"sha": "da4be269e822bc36cddb00b21475f80d6934efe6", "days_ago": 6.5, "author": "keep-demo-mia", "risk": "LOW", "summary": "Rounds tax per line on invoices", "files": ["src/orders/invoice.py"]},
+    {"sha": "fa397d49dbea3a570b06f1166fd5ea818e4d5ef7", "days_ago": 8, "author": "keep-demo-lee", "risk": "MEDIUM", "summary": "Merges a guest basket into the account basket at login", "files": ["src/cart/basket.py", "src/auth/session.py"]},
+    {"sha": "1dc097fff50878fa256d39201740cbf25c560a82", "days_ago": 9.5, "author": "keep-demo-ana", "risk": "HIGH", "summary": "Sends an idempotency key with every refund", "files": ["src/admin/refunds.py", "src/payments/charge.py"]},
+    {"sha": "a8099bea42f3dc69ee5a5e7b707712c34e65d366", "days_ago": 11, "author": "keep-demo-lee", "risk": "LOW", "summary": "Adds a share link to wishlists", "files": ["src/api/wishlist.py"]},
+    {"sha": "af39eda298eea0756da9c4b9ccc32bdd48c0e01e", "days_ago": 13, "author": "keep-demo-ravi", "risk": "HIGH", "summary": "Sets a 5 second timeout on every outbound call", "files": ["src/clients/http.py"]},
+    {"sha": "c3021309d52a97dfafc1c0e9fb76b3bf303ea1af", "days_ago": 15, "author": "keep-demo-mia", "risk": "MEDIUM", "summary": "Shows discounts as their own invoice line", "files": ["src/orders/invoice.py", "src/cart/basket.py"]},
+    {"sha": "eb8ddd4c06bcc95b8b6a1f6c06696360486b1881", "days_ago": 17, "author": "keep-demo-lee", "risk": "LOW", "summary": "Creates the wishlist endpoints", "files": ["src/api/wishlist.py"]},
+    {"sha": "b2d1f7a020e1a762cdedbd9e068b58aa9d359eef", "days_ago": 18, "author": "keep-demo-mia", "risk": "LOW", "summary": "Keeps basket items in the order they were added", "files": ["src/cart/basket.py", "src/orders/invoice.py"]}
   ]
 }

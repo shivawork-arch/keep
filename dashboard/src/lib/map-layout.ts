@@ -8,8 +8,8 @@ export interface Point { x: number; y: number }
 export interface Box { halfWidth: number; up: number; down: number }
 
 const MIN_VIEW = { width: 900, height: 560 }; // smaller screens show part of the map and drag to the rest
-const AREA_PER_MARK = 20_000; // px² each mark needs to stay readable
-const MARGIN = 14, TOP = 40, RULES_HEIGHT = 58;
+const AREA_PER_MARK = 18_000; // px² each mark needs to stay readable
+const MARGIN = 14;
 const LENGTH: Record<GraphEdge["kind"], number> = { GOVERNS: 95, DECIDED: 170, DEPENDS_ON: 165, SUPERSEDES: 140, RELATES_TO: 165 };
 const COST = { crossing: 1, throughMark: 3, overlap: 6, length: 0.55, crowding: 0.25 };
 const MAX_MOVES = 25_000, WORK = 20_000_000; // the second keeps a very large map from freezing the page
@@ -47,9 +47,7 @@ export function overlap(a: Point, boxA: Box, b: Point, boxB: Box, gap = 0): numb
 export function layoutMap(nodes: GraphNode[], edges: GraphEdge[], boxes: Map<string, Box>,
                           viewWidth: number, viewHeight: number): { points: Map<string, Point>; width: number; height: number } {
   const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
-  const rules = nodes.filter((n) => n.kind === "pattern").sort(byId); // not linked to anything: a row of their own
-  const marks = nodes.filter((n) => n.kind !== "pattern").sort(byId);
-  const below = rules.length ? RULES_HEIGHT : 0;
+  const marks = [...nodes].sort(byId);
 
   let width = Math.max(viewWidth, MIN_VIEW.width), height = Math.max(viewHeight, MIN_VIEW.height);
   const grow = Math.max(1, Math.sqrt((marks.length * AREA_PER_MARK) / (width * height)));
@@ -62,7 +60,7 @@ export function layoutMap(nodes: GraphNode[], edges: GraphEdge[], boxes: Map<str
   const linesOf = marks.map((_, i) => lines.filter((l) => l.a === i || l.b === i));
   const keepIn = (p: Point, i: number): Point => ({
     x: Math.min(Math.max(p.x, MARGIN + box[i].halfWidth), width - MARGIN - box[i].halfWidth),
-    y: Math.min(Math.max(p.y, TOP + box[i].up), height - below - MARGIN - box[i].down) });
+    y: Math.min(Math.max(p.y, MARGIN + box[i].up), height - MARGIN - box[i].down) });
 
   const random = seededRandom(7);
   const at = marks.map((_, i) => keepIn({ x: random() * width, y: random() * height }, i));
@@ -110,6 +108,5 @@ export function layoutMap(nodes: GraphNode[], edges: GraphEdge[], boxes: Map<str
   }
 
   const points = new Map(marks.map((n, i) => [n.id, at[i]]));
-  rules.forEach((n, i) => points.set(n.id, { x: ((i + 0.5) * width) / rules.length, y: height - below + 14 }));
   return { points, width, height };
 }

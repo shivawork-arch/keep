@@ -163,6 +163,19 @@ def test_second_push_with_same_files_is_skipped(monkeypatch):
     assert len(calls) == 1
 
 
+def test_review_records_the_title_and_what_became_of_each_conflict(monkeypatch):
+    db = seeded()
+    patch_claude(monkeypatch, CONFLICT)
+    run(review_pr(SETTINGS, db, FakeDriver(), FakeEmbedder(), FakeGH(FILES), "o/r", 7))
+    saved = db.pr_reviews.docs["o/r#7"]
+    assert saved["title"] and saved["conflicts"] == [{"id": "KEEP-D-001", "file": "src/api/retry.py", "outcome": "open"}]
+
+    patch_claude(monkeypatch, [])
+    pushed = [{**FILES[0], "patch": PATCH + "\n+# fixed interval now"}]
+    run(review_pr(SETTINGS, db, FakeDriver(), FakeEmbedder(), FakeGH(pushed), "o/r", 7))
+    assert [c["outcome"] for c in db.pr_reviews.docs["o/r#7"]["conflicts"]] == ["fixed"]
+
+
 def test_dry_run_posts_nothing(monkeypatch):
     patch_claude(monkeypatch, CONFLICT)
     gh = FakeGH(FILES)

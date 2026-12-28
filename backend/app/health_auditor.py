@@ -26,6 +26,12 @@ class HealthOutcome(BaseModel):
     report: str
 
 
+def busy_files_without_decision(ledger: list[dict], governed: set[str], limit: int = 5) -> list[tuple[str, int]]:
+    """Files that many recorded commits change but no active decision covers, busiest first."""
+    touched = Counter(f for c in ledger for f in c.get("added", []) + c.get("modified", []))
+    return [(f, n) for f, n in touched.most_common() if f not in governed and not f.lower().endswith((".md", ".txt"))][:limit]
+
+
 async def build_report(settings, db, driver) -> str:
     decisions = [from_mongo(d) async for d in db.decisions.find({})]
     active = [d for d in decisions if d.status.value == "active"]
@@ -52,8 +58,7 @@ async def build_report(settings, db, driver) -> str:
         lines += ["### Sync", "Neo4j unreachable during this check.", ""]
 
     governed = {f for d in active for f in d.files}
-    touched = Counter(f for c in ledger for f in c.get("added", []) + c.get("modified", []))
-    gaps = [(f, n) for f, n in touched.most_common() if f not in governed and not f.lower().endswith((".md", ".txt"))][:5]
+    gaps = busy_files_without_decision(ledger, governed)
     if gaps:
         lines += ["### Busy files with no decision on record",
                   *[f"- `{f}`: changed in {n} commit(s)" for f, n in gaps], ""]

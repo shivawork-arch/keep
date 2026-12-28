@@ -46,7 +46,7 @@ async def graph(db) -> dict:
 
     async for i in db.incidents.find({}):
         node(i["_id"], "incident", i.get("title") or i["_id"], url=i.get("url"),
-             summary=i.get("summary"), suspects=i.get("suspects", []))
+             summary=i.get("summary"), suspects=i.get("suspects", []), sample=i.get("sample", False))
         for d in i.get("decisions", []):
             edges.append({"source": i["_id"], "target": d, "kind": "RELATES_TO"})
 

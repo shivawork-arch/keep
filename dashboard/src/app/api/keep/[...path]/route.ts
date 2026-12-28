@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isValidSession, secrets, SESSION_COOKIE } from "@/lib/session";
 
 const BACKEND = process.env.KEEP_API_URL ?? "http://localhost:8000";
-const ALLOWED = new Set(["GET stats", "GET graph", "GET health-report", "GET onboarding", "POST ask"]);
+const ALLOWED = new Set(["GET stats", "GET graph", "GET activity", "POST ask"]);
 
 async function forward(request: NextRequest, ctx: RouteContext<"/api/keep/[...path]">) {
   const s = secrets();
