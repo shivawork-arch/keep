@@ -1,6 +1,8 @@
 import asyncio
+import json
+from pathlib import Path
 
-from app.graph import graph
+from app.graph import SAMPLE_REF, graph
 from app.models import DecisionIn
 from app.patterns import PatternIn, save_pattern
 from app.store import link_decisions, save_decision, supersede
@@ -40,3 +42,22 @@ def test_graph_nodes_and_edges():
     assert not any(e["target"] == "KEEP-D-404" for e in g["edges"])  # dangling links dropped
     d1 = next(n for n in g["nodes"] if n["id"] == "KEEP-D-001")
     assert d1["status"] == "superseded" and d1["history"]
+
+
+def test_graph_marks_sample_decisions():
+    db, drv, emb = FakeDB(), FakeDriver(), FakeEmbedder()
+    sample = dec("made up", ["a.py"], "alice")
+    sample.source.ref = "seed"
+    run(save_decision(db, drv, emb, sample))
+    run(save_decision(db, drv, emb, dec("real one", ["b.py"], "bob")))
+    marked = {n["id"]: n["sample"] for n in run(graph(db))["nodes"] if n["kind"] == "decision"}
+    assert marked == {"KEEP-D-001": True, "KEEP-D-002": False}
+
+
+def test_seed_file_is_valid_and_all_marked_as_sample_data():
+    seed = json.loads((Path(__file__).parents[2] / "scripts" / "seed.json").read_text(encoding="utf-8"))
+    decisions = [DecisionIn(**d) for d in seed["decisions"]]
+    assert all(d.source.ref == SAMPLE_REF for d in decisions)
+    ids = {f"KEEP-D-{i:03d}" for i in range(1, len(decisions) + 1)}
+    assert all(set(link) <= ids for link in seed["links"])
+    assert [PatternIn(**p) for p in seed["patterns"]]

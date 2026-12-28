@@ -42,10 +42,13 @@ test("labels do not overlap on the demo map or on one four times its size", () =
 });
 
 test("few lines cross on the demo map", () => {
-  const { points } = layoutMap(nodes, edges, boxesFor(nodes), 1000, 570);
-  const lines = edges.map((e) => [points.get(e.source), points.get(e.target)]);
-  const crossings = lines.flatMap((a, i) => lines.slice(i + 1).filter((b) => cross(...a, ...b))).length;
-  assert.ok(crossings <= 8, `${crossings} crossings`);
+  const crossings = (points) => {
+    const lines = edges.map((e) => [points.get(e.source), points.get(e.target)]);
+    return lines.flatMap((a, i) => lines.slice(i + 1).filter((b) => cross(...a, ...b))).length;
+  };
+  const ring = new Map(nodes.map((n, i) => [n.id, { x: Math.cos((i * 2 * Math.PI) / nodes.length), y: Math.sin((i * 2 * Math.PI) / nodes.length) }]));
+  const drawn = crossings(layoutMap(nodes, edges, boxesFor(nodes), 1500, 620).points);
+  assert.ok(drawn < crossings(ring) / 5, `${drawn} crossings, ${crossings(ring)} in a plain ring`);
 });
 
 test("the same memory always gives the same map, whatever order it arrives in", () => {

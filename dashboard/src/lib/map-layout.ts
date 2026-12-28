@@ -12,7 +12,7 @@ const AREA_PER_MARK = 20_000; // px² each mark needs to stay readable
 const MARGIN = 14, TOP = 40, RULES_HEIGHT = 58;
 const LENGTH: Record<GraphEdge["kind"], number> = { GOVERNS: 95, DECIDED: 170, DEPENDS_ON: 165, SUPERSEDES: 140, RELATES_TO: 165 };
 const COST = { crossing: 1, throughMark: 3, overlap: 6, length: 0.55, crowding: 0.25 };
-const MAX_MOVES = 25_000, WORK = 10_000_000; // the second keeps a very large map from freezing the page
+const MAX_MOVES = 25_000, WORK = 20_000_000; // the second keeps a very large map from freezing the page
 
 function seededRandom(seed: number) { // mulberry32
   return () => {

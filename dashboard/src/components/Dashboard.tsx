@@ -5,11 +5,11 @@ import Graph from "@/components/Graph";
 import { ask, get, logout, type AskAnswer, type GraphEdge, type GraphNode, type Stats } from "@/lib/api";
 import { Markdown } from "@/lib/markdown";
 
-const SHEETS = ["Map & Health", "Decisions & Onboarding"] as const;
+const SHEETS = ["Map", "Decisions", "Health", "Onboarding"] as const;
 type Sheet = (typeof SHEETS)[number];
 
 export default function Dashboard() {
-  const [sheet, setSheet] = useState<Sheet>("Map & Health");
+  const [sheet, setSheet] = useState<Sheet>("Map");
   const [stats, setStats] = useState<Stats | null>(null);
   const [graph, setGraph] = useState<{ nodes: GraphNode[]; edges: GraphEdge[] } | null>(null);
   const [health, setHealth] = useState("");
@@ -24,7 +24,7 @@ export default function Dashboard() {
     e.preventDefault();
     const q = question.trim();
     if (q.length < 3 || asking) return;
-    setAsking(true); setSelected(null); setSheet("Map & Health");
+    setAsking(true); setSelected(null); setSheet("Map");
     try {
       setReply({ q, a: await ask(q) });
       load(); // the call shows up in today's Claude count
@@ -58,68 +58,81 @@ export default function Dashboard() {
   const decisions = (graph?.nodes ?? []).filter((n) => n.kind === "decision")
     .sort((a, b) => a.id.localeCompare(b.id));
 
+  const samples = decisions.filter((d) => d.sample).length;
+
   return (
-    <main className="sheet">
+    <main className={sheet === "Map" ? "chart mapview" : "chart"}>
       <header className="head">
-        <h1 className="title">KEEP<small>What this team decided, and why</small></h1>
-        <nav className="index" aria-label="Sheets">
+        <h1 className="title">KEEP</h1>
+        <nav className="index" aria-label="Pages">
           {SHEETS.map((s) => (
             <button key={s} aria-current={sheet === s ? "page" : undefined} onClick={() => setSheet(s)}>{s}</button>
           ))}
         </nav>
-        <button className="refresh" onClick={load}>Refresh</button>
-        <button className="logout" onClick={() => logout().catch((e: Error) => setError(e.message))}>Log out</button>
+        {samples > 0 && (
+          <span className="sample" title="The team and its decisions are made up.">
+            {samples === decisions.length ? "Sample data" : "Includes sample data"}
+          </span>
+        )}
+        <button className="quiet" onClick={load}>Refresh</button>
+        <button className="quiet" onClick={() => logout().catch((e: Error) => setError(e.message))}>Log out</button>
       </header>
-
-      <form className="ask" onSubmit={submit}>
-        <label htmlFor="q">Ask the team&apos;s memory</label>
-        <div className="askrow">
-          <input id="q" value={question} onChange={(e) => setQuestion(e.target.value)}
-                 placeholder="Why can't we use exponential backoff?" autoComplete="off" />
-          <button type="submit" disabled={asking || question.trim().length < 3}>{asking ? "Asking…" : "Ask"}</button>
-        </div>
-      </form>
 
       {error && <p className="error">{error}</p>}
 
-      {sheet === "Map & Health" && graph && (
-        <div className="split">
+      {sheet === "Map" && graph && (
         <section className="map" aria-label="Decision map">
-          {!selected && !reply && <p className="hint">Click any decision, file or person to see what it connects to.</p>}
+          <Legend />
           <Graph nodes={graph.nodes} edges={graph.edges} onSelect={onSelect} lit={lit} />
-        </section>
-        <div className="col">
           {selected && <Callout n={selected} onClose={() => setSelected(null)} />}
           {!selected && reply && <Answer r={reply} onClose={() => setReply(null)}
             onOpen={(id) => setSelected(graph.nodes.find((n) => n.id === id) ?? null)} />}
-          {stats && !selected && !reply && <TitleBlock s={stats} />}
-          <section className="doc pane" aria-label="Health report"><Markdown text={health} /></section>
-        </div>
-        </div>
+        </section>
       )}
 
-      {sheet === "Decisions & Onboarding" && (
-        <div className="split">
-        <section className="pane tablepane" aria-label="Decisions">
+      {sheet === "Decisions" && (
+        <section className="page" aria-label="Decisions">
           <table>
             <thead><tr><th>ID</th><th>Decision</th><th>Rule for future code</th><th>Confidence</th><th>Files</th></tr></thead>
             <tbody>
               {decisions.map((d) => (
                 <tr key={d.id} className={d.status !== "active" ? "old" : ""}>
-                  <td className="mono">{d.id}</td>
+                  <td className="ref">{d.id}</td>
                   <td>{d.label}{d.status !== "active" && <><br /><span className="risk-HIGH">{d.status}</span></>}</td>
                   <td>{d.rule}</td>
-                  <td>{d.confidence}{d.decay === "likely_outdated" && <><br /><span className="risk-MEDIUM">may be outdated</span></>}</td>
-                  <td className="mono">{d.files?.join(", ")}</td>
+                  <td className="confidence">{d.confidence?.toLowerCase()}{d.decay === "likely_outdated" && <><br /><span className="risk-MEDIUM">may be outdated</span></>}</td>
+                  <td className="paths">{d.files?.map((f) => <span key={f}>{f}</span>)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </section>
-        <section className="doc pane" aria-label="Onboarding guide"><Markdown text={onboarding} /></section>
-        </div>
       )}
+      {sheet === "Health" && <section className="page doc" aria-label="Health report"><Markdown text={health} /></section>}
+      {sheet === "Onboarding" && <section className="page doc" aria-label="Onboarding guide"><Markdown text={onboarding} /></section>}
+
+      <footer className="foot">
+        <form className="ask" onSubmit={submit}>
+          <label htmlFor="q">Ask the team&apos;s memory</label>
+          <div className="askrow">
+            <input id="q" value={question} onChange={(e) => setQuestion(e.target.value)}
+                   placeholder="Why can't we use exponential backoff?" autoComplete="off" />
+            <button type="submit" disabled={asking || question.trim().length < 3}>{asking ? "Asking…" : "Ask"}</button>
+          </div>
+        </form>
+        {stats && <Totals s={stats} />}
+      </footer>
     </main>
+  );
+}
+
+function Legend() {
+  return (
+    <p className="legend" aria-label="What the marks mean">
+      {["decision", "security", "superseded", "file", "person", "incident", "rule"].map((kind) => (
+        <span key={kind}><i className={`mark ${kind}`} />{kind}</span>
+      ))}
+    </p>
   );
 }
 
@@ -140,7 +153,7 @@ function Answer({ r, onClose, onOpen }: {
               {r.a.cited.map((c) => (
                 <dd key={c.id}>
                   <button className="cite" onClick={() => onOpen(c.id)}>
-                    <span className="mono">{c.id}</span> {c.title}{c.status !== "active" ? ` (${c.status})` : ""}
+                    {c.id} {c.title}{c.status !== "active" ? ` (${c.status})` : ""}
                   </button>
                 </dd>
               ))}
@@ -152,25 +165,16 @@ function Answer({ r, onClose, onOpen }: {
   );
 }
 
-function TitleBlock({ s }: { s: Stats }) {
-  const rows: [string, string | number][] = [
-    ["Active decisions", s.active],
-    ["Superseded", s.superseded],
-    ["Coding rules", s.patterns],
-    ["Incidents", s.incidents],
-    ["Commits recorded", s.commits],
-    ["Claude calls today", `${s.usage.calls} of ${s.usage.call_cap}`],
-  ];
+function Totals({ s }: { s: Stats }) {
+  const counts: [number, string][] = [[s.active, "decision"], [s.superseded, "superseded"], [s.patterns, "coding rule"],
+    [s.incidents, "incident"], [s.commits, "commit"]];
   return (
-    <aside className="titleblock" aria-label="Memory summary">
-      <div className="name">KEEP memory</div>
-      {rows.map(([k, v]) => <div className="row" key={k}><span className="k">{k}</span><span className="v">{v}</span></div>)}
-      <div className="key">
-        <span><i className="sw file" />file</span><span><i className="sw decision" />decision</span>
-        <span><i className="sw security" />security</span><span><i className="sw old" />superseded</span><span><i className="sw rule" />coding rule</span>
-        <span><i className="sw incident" />incident</span><span><i className="sw person" />person</span>
-      </div>
-    </aside>
+    <ul className="totals" aria-label="In memory">
+      {counts.filter(([n]) => n > 0).map(([n, name]) => (
+        <li key={name}><b>{n}</b> {name}{n === 1 || name === "superseded" ? "" : "s"}</li>
+      ))}
+      <li>{s.usage.calls} of {s.usage.call_cap} Claude calls today</li>
+    </ul>
   );
 }
 
@@ -194,11 +198,11 @@ function Callout({ n, onClose }: { n: GraphNode; onClose: () => void }) {
             <dt>Why</dt><dd>{n.reason}</dd>
             <dt>Rule for future code</dt><dd>{n.rule}</dd>
             <dt>Decided by</dt><dd>{n.decided_by?.map((p) => "@" + p).join(", ")}</dd>
-            {!!n.files?.length && <><dt>Files</dt><dd className="mono">{n.files.join(", ")}</dd></>}
+            {!!n.files?.length && <><dt>Files</dt><dd>{n.files.join(", ")}</dd></>}
             <dt>Where it was decided</dt><dd><a href={n.source} target="_blank" rel="noreferrer">{n.source}</a></dd>
           </dl>
           {!!n.history?.length && (
-            <><dt style={{ color: "var(--dim)", fontSize: "0.82rem", marginTop: 12 }}>History</dt>
+            <><h3>History</h3>
               <ol>{n.history.map((h, i) => <li key={i}>{h.at.slice(0, 10)}: {h.change}</li>)}</ol></>
           )}
         </>
@@ -215,13 +219,13 @@ function Callout({ n, onClose }: { n: GraphNode; onClose: () => void }) {
         <>
           <div className="id">{n.id}</div><h2>{n.label}</h2>
           <dl><dt>What KEEP found</dt><dd>{n.summary}</dd>
-            {!!n.suspects?.length && <><dt>Check these recent changes first</dt><dd className="mono">{n.suspects.join(", ")}</dd></>}
+            {!!n.suspects?.length && <><dt>Check these recent changes first</dt><dd>{n.suspects.join(", ")}</dd></>}
             {n.url && <><dt>Issue</dt><dd><a href={n.url} target="_blank" rel="noreferrer">{n.url}</a></dd></>}</dl>
         </>
       )}
       {(n.kind === "file" || n.kind === "person") && (
-        <><div className="id">{n.kind}</div><h2 className={n.kind === "file" ? "mono" : ""}>{n.label}</h2>
-          <p style={{ color: "var(--dim)" }}>Highlighted on the map: every decision connected to this {n.kind}.</p></>
+        <><div className="id">{n.kind}</div><h2 className={n.kind === "file" ? "path" : ""}>{n.label}</h2>
+          <p>Highlighted on the map: every decision connected to this {n.kind}.</p></>
       )}
     </aside>
   );

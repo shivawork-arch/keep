@@ -12,12 +12,12 @@ About 10 minutes. Run every step once the day before.
    `powershell -ExecutionPolicy Bypass -File C:\Users\shiva\keep\scripts\demo\prepare.ps1` (it force-pushes them).
 5. Close old PRs in keep-sandbox so only the demo ones show.
 6. `cd C:\Users\shiva\keep\dashboard; npm run dev`, then open http://localhost:3000.
-7. Check: `curl.exe http://localhost:8000/health` shows all ok, and the dashboard shows 11 decisions.
+7. Check: `curl.exe http://localhost:8000/health` shows all ok, and the dashboard shows 24 decisions.
 
 ## 1. The memory (dashboard, Map)
 
-Show the map: the 11 decisions, linked to the files they govern and the people who made them.
-Click **KEEP-D-001**: the decision, what was rejected, why, who decided, the links to D-006 and D-011.
+Show the map: the 24 decisions, linked to the files they govern and the people who made them.
+Click **Fixed retry intervals for outbound calls** (KEEP-D-001): the decision, what was rejected, why, who decided, the links to D-006 and D-011.
 
 ## 2. A PR that breaks old decisions
 
@@ -57,7 +57,7 @@ Open a PR from **demo-refund-queue**.
   latency tied up web workers during the refund rush. Rule: anything that calls the payment provider for
   refunds runs in the queue worker, never in the request.`
 
-Merge it. Expected comment: "KEEP recorded 1 decision… KEEP-D-012". Refresh the dashboard: D-012 appears on the map.
+Merge it. Expected comment: "KEEP recorded 1 decision… KEEP-D-025". Refresh the dashboard: D-025 appears on the map.
 
 ## 6. Before anyone writes code
 

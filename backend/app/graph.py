@@ -9,6 +9,7 @@ import re
 
 from app.store import from_mongo
 
+SAMPLE_REF = "seed"  # scripts/seed.json marks its made-up decisions with this source ref
 OVERRIDES = re.compile(r"^overrides (KEEP-D-\d{3,})$")
 
 
@@ -22,7 +23,7 @@ async def graph(db) -> dict:
         d = from_mongo(doc)
         node(d.id, "decision", d.title, status=d.status.value, confidence=doc.get("confidence", d.confidence.value),
              decision=d.decision, rejected=d.rejected, reason=d.reason, rule=d.future_implication,
-             source=str(d.source.url), decided_by=d.decided_by, files=d.files,
+             source=str(d.source.url), sample=d.source.ref == SAMPLE_REF, decided_by=d.decided_by, files=d.files,
              created_at=d.created_at.isoformat(), security=d.security_relevant,
              decay=(doc.get("decay") or {}).get("verdict"),
              history=[{"at": h.at.isoformat(), "change": h.change} for h in d.history])
