@@ -62,7 +62,8 @@ mode) or an Anthropic API key.
 
 ```powershell
 git clone https://github.com/shivawork-arch/keep.git; cd keep
-Copy-Item .env.example .env          # then fill in passwords, GITHUB_TOKEN, GITHUB_WEBHOOK_SECRET
+Copy-Item .env.example .env          # then fill in passwords, KEEP_API_KEY, GITHUB_TOKEN, GITHUB_WEBHOOK_SECRET
+Copy-Item dashboard\.env.example dashboard\.env.local   # same KEEP_API_KEY, plus a DASHBOARD_PASSWORD
 cd backend; python -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements.txt; cd ..
 docker compose up -d
 docker compose exec ollama ollama pull nomic-embed-text
@@ -73,11 +74,20 @@ powershell -ExecutionPolicy Bypass -File scripts\start.ps1    # services, API, t
 Then:
 1. In the GitHub repo KEEP should watch: Settings → Webhooks → the printed URL, content type
    `application/json`, your secret, events: Issues, Issue comments, Pull requests, Pushes.
-2. Import `workflows/github-router.json` into n8n (http://localhost:5678) and publish it.
+2. Open n8n (http://localhost:5678), create its owner account, then load the backend key and both workflows:
+   `docker compose exec n8n sh /keep/setup.sh`, then `docker compose restart n8n`. This replaces the two KEEP
+   workflows already in n8n with the files in `workflows/`.
 3. Optional seed data: `cd backend; python reset_memory.py ..\scripts\seed.json`
-4. Dashboard: `cd dashboard; npm install; npm run dev` → http://localhost:3000
+4. Dashboard: `cd dashboard; npm install; npm run dev` → http://localhost:3000, then log in with DASHBOARD_PASSWORD
 
-Tests: `cd backend; pytest -q`.
+Tests: `cd backend; pytest -q` and `cd dashboard; npm test` (needs Node 22.18+).
+
+## Who can get in
+
+- **Backend:** every endpoint needs the `X-KEEP-Key` header, except `/github/webhook` (GitHub signs those calls) and
+  `/health`. Through the public tunnel only those two are reachable.
+- **Dashboard:** one password. The browser never sees the backend key; the dashboard's server adds it.
+- **`keep:` commands:** only people with write access to the repo. KEEP ignores anyone else.
 
 ## Known limits
 

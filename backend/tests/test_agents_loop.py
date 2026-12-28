@@ -8,6 +8,7 @@ import pytest
 from app import decision_extractor, reply_handler
 from app.claude import ClaudeError, ClaudeResult
 from app.decision_extractor import clean, extract, is_noise
+from app.github_api import GitHubError
 from app.models import DecisionIn, Status
 from app.reply_handler import ReplyRequest, handle_reply, parse
 from app.store import get_decision, link_decisions, save_decision
@@ -21,9 +22,14 @@ def run(c):
 
 
 class FakeGH:
-    def __init__(self, merged=True, comments=None):
-        self.merged, self.posted = merged, []
+    def __init__(self, merged=True, comments=None, permission="write"):
+        self.merged, self.posted, self.permission = merged, [], permission
         self._comments = comments or []
+
+    async def user_permission(self, repo, username):
+        if isinstance(self.permission, Exception):
+            raise self.permission
+        return self.permission
 
     async def pull(self, repo, n):
         return {"merged": self.merged, "html_url": f"https://github.com/{repo}/pull/{n}",
@@ -220,3 +226,22 @@ def test_dry_run_saves_nothing(monkeypatch):
     db, gh = FakeDB(), FakeGH()
     out = run(extract(S, db, FakeDriver(), FakeEmbedder(), gh, "o/r", 9, post=False))
     assert out.status == "recorded" and db.decisions.docs == {} and gh.posted == []
+
+
+@pytest.mark.parametrize("permission", ["read", "none", GitHubError("GitHub is down")], ids=["read", "none", "error"])
+@pytest.mark.parametrize("text", ["keep: intentional — I say so", "keep: approve KEEP-P-001", "keep: ask why?",
+                                  "keep: discuss", "keep: whatever"])
+def test_command_without_write_access_does_nothing(monkeypatch, permission, text):
+    calls = fake_claude(monkeypatch, reply_handler, {})
+    db, gh = flagged_db(), FakeGH(permission=permission)
+    out = run(handle_reply(S, db, FakeDriver(), FakeEmbedder(), gh, req(text, author="stranger")))
+    assert out.action == "refused"
+    assert gh.posted == [] and calls == []
+    assert list(db.decisions.docs) == list(flagged_db().decisions.docs)
+
+
+@pytest.mark.parametrize("permission", ["write", "admin"])
+def test_command_with_write_access_works(permission):
+    gh = FakeGH(permission=permission)
+    out = run(handle_reply(S, flagged_db(), FakeDriver(), FakeEmbedder(), gh, req("keep: accidental")))
+    assert out.action == "accidental" and len(gh.posted) == 1

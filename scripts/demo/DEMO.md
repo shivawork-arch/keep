@@ -82,4 +82,4 @@ The answer cites D-006 and the cited decisions light up on the map.
 - No KEEP comment: GitHub → Webhooks → Recent Deliveries. Red = tunnel died → rerun `scripts\tunnel.ps1`, update the URL, Redeliver.
 - Dashboard says it can't reach the API: uvicorn is not running.
 - Anything else: call the agent directly, e.g.
-  `Invoke-RestMethod -Method Post -Uri http://localhost:8000/agents/pr-review -ContentType "application/json" -Body '{"repo":"shivawork-arch/keep-sandbox","number":N,"post":false}'`
+  `$key = (Select-String -Path C:\Users\shiva\keep\.env -Pattern '^KEEP_API_KEY=(.+)$').Matches[0].Groups[1].Value; Invoke-RestMethod -Method Post -Uri http://localhost:8000/agents/pr-review -Headers @{"X-KEEP-Key"=$key} -ContentType "application/json" -Body '{"repo":"shivawork-arch/keep-sandbox","number":N,"post":false}'`

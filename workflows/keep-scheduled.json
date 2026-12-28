@@ -24,6 +24,8 @@
       "parameters": {
         "method": "POST",
         "url": "http://host.docker.internal:8000/agents/follow-up",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -44,12 +46,20 @@
         -48
       ],
       "id": "fb035a91-f339-4472-9cfb-f8b944f032d8",
-      "name": "Call Follow-Up"
+      "name": "Call Follow-Up",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "KeepBackendKey01",
+          "name": "KEEP backend key"
+        }
+      }
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://host.docker.internal:8000/agents/health-auditor",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -74,12 +84,20 @@
         -224
       ],
       "id": "98caed86-f975-463c-89a7-840a8f72deae",
-      "name": "Call Health Auditor"
+      "name": "Call Health Auditor",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "KeepBackendKey01",
+          "name": "KEEP backend key"
+        }
+      }
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://host.docker.internal:8000/agents/decision-decay",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -100,12 +118,20 @@
         320
       ],
       "id": "3fcdc6cf-7b00-4760-83cb-836f8980ad29",
-      "name": "Call Decision Decay"
+      "name": "Call Decision Decay",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "KeepBackendKey01",
+          "name": "KEEP backend key"
+        }
+      }
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://host.docker.internal:8000/agents/guardrail-builder",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -134,7 +160,13 @@
         144
       ],
       "id": "b83c20eb-71c4-4add-b55b-723a0494704a",
-      "name": "Call Guardrail Builder"
+      "name": "Call Guardrail Builder",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "KeepBackendKey01",
+          "name": "KEEP backend key"
+        }
+      }
     }
   ],
   "pinData": {},

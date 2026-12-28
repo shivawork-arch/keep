@@ -1,8 +1,10 @@
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app import main
-from tests.fakes import FakeDB, FakeDriver, FakeEmbedder
+from tests.fakes import API_KEY, FakeDB, FakeDriver, FakeEmbedder
 
 BODY = {
     "title": "Fixed retry intervals",
@@ -22,7 +24,8 @@ def client():
     main.app.state.db = FakeDB()
     main.app.state.neo4j = FakeDriver()
     main.app.state.embedder = FakeEmbedder()
-    return TestClient(main.app)
+    main.app.state.settings = SimpleNamespace(keep_api_key=API_KEY)
+    return TestClient(main.app, headers={"X-KEEP-Key": API_KEY})
 
 
 def test_create_then_read(client):

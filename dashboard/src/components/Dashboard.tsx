@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import ReactMarkdown from "react-markdown";
 import Graph from "@/components/Graph";
-import { ask, get, type AskAnswer, type GraphEdge, type GraphNode, type Stats } from "@/lib/api";
+import { ask, get, logout, type AskAnswer, type GraphEdge, type GraphNode, type Stats } from "@/lib/api";
 
 const SHEETS = ["Map & Health", "Decisions & Onboarding"] as const;
 type Sheet = (typeof SHEETS)[number];
@@ -46,7 +46,7 @@ export default function Dashboard() {
       ]);
       setStats(s); setGraph(g); setHealth(h.markdown); setOnboarding(o.markdown);
     } catch (e) {
-      setError(`Can't reach the KEEP API at localhost:8000 (${(e as Error).message}). Start uvicorn, then refresh.`);
+      setError((e as Error).message);
     }
   }, []);
 
@@ -65,6 +65,7 @@ export default function Dashboard() {
           ))}
         </nav>
         <button className="refresh" onClick={load}>Refresh</button>
+        <button className="logout" onClick={() => logout().catch((e: Error) => setError(e.message))}>Log out</button>
       </header>
 
       <form className="ask" onSubmit={submit}>

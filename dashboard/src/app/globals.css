@@ -32,8 +32,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .index button { color: var(--dim); padding: 4px 0; border-bottom: 2px solid transparent; }
 .index button:hover { color: var(--chalk); }
 .index button[aria-current="page"] { color: var(--chalk); border-bottom-color: var(--chalk); }
-.refresh { margin-left: auto; color: var(--dim); }
-.refresh:hover { color: var(--chalk); }
+.refresh { margin-left: auto; }
+.refresh, .logout { color: var(--dim); }
+.refresh:hover, .logout:hover { color: var(--chalk); }
 
 .error { margin: 16px 0 0; color: var(--revision); }
 
@@ -139,3 +140,9 @@ tr.old td:first-child { text-decoration: line-through; text-decoration-color: va
   .split { display: block; height: auto; }
   .split .pane { margin-top: 12px; }
 }
+
+/* Login: one drafted input, centred on the gray page */
+.login { min-height: 100vh; max-width: 480px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column;
+  justify-content: center; gap: 28px; }
+.login label { display: block; color: var(--dim); font-size: 0.88rem; margin-bottom: 6px; }
+.login .error { min-height: 1.5em; }

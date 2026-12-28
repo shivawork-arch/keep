@@ -54,6 +54,11 @@ class GitHub:
     async def commit(self, repo: str, sha: str) -> dict:
         return await self._req("GET", f"/repos/{repo}/commits/{sha}")
 
+    async def user_permission(self, repo: str, username: str) -> str:
+        """GitHub's answer for this user on this repo: admin, write, read or none."""
+        reply = await self._req("GET", f"/repos/{repo}/collaborators/{username}/permission")
+        return reply["permission"]
+
     async def merged_pulls(self, repo: str, limit: int = 30) -> list[dict]:
         pulls = await self._req("GET", f"/repos/{repo}/pulls",
                                 params={"state": "closed", "per_page": min(limit * 2, 100),

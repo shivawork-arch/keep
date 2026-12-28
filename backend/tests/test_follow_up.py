@@ -18,6 +18,9 @@ class GH:
     def __init__(self, state="open"):
         self.state, self.posted = state, []
 
+    async def user_permission(self, repo, username):
+        return "write"
+
     async def pull(self, r, n):
         return {"state": self.state, "user": {"login": "dave"}}
 
