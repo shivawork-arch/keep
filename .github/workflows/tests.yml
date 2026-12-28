@@ -46,3 +46,19 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run build
+
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Placeholder values: this only proves that the server setup is valid and both images build.
+      - name: Build the server images
+        env:
+          KEEP_API_KEY: placeholder
+          GITHUB_WEBHOOK_SECRET: placeholder
+          GITHUB_TOKEN: placeholder
+          ANTHROPIC_API_KEY: placeholder
+          DASHBOARD_PASSWORD: placeholder
+          KEEP_DOMAIN: localhost
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml build backend dashboard

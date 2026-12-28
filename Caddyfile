@@ -1,0 +1,12 @@
+# The only door from the internet. Caddy gets and renews the HTTPS certificate by itself.
+{$KEEP_DOMAIN} {
+	# GitHub's events go to the backend, which checks their signature.
+	handle /github/webhook {
+		reverse_proxy backend:8000
+	}
+
+	# Everything else is the dashboard, which asks for the password.
+	handle {
+		reverse_proxy dashboard:3000
+	}
+}

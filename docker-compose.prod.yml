@@ -1,0 +1,111 @@
+# Runs all of KEEP on one Linux server, behind HTTPS. Used on top of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Steps and settings: docs/DEPLOY.md
+#
+# Only Caddy is reachable from the internet. The databases, Ollama and n8n stay on 127.0.0.1.
+services:
+  mongodb:
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  neo4j:
+    environment:
+      # Small fixed sizes: by default Neo4j takes a large share of the server's memory.
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+
+  ollama:
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # Downloads the two local models, then exits. Quick when they are already there.
+  ollama-models:
+    image: ollama/ollama:0.40.11
+    restart: on-failure
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "ollama pull nomic-embed-text && ollama pull llama3.2:3b"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  n8n:
+    # The workflows call http://host.docker.internal:8000. On a laptop that is the laptop itself; here
+    # the backend container answers to that name (see its network alias), so the same workflows work.
+    extra_hosts: !reset []
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      KEEP_API_KEY: ${KEEP_API_KEY:?set it in .env}
+      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongodb:27017
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: ${NEO4J_USER}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      OLLAMA_URL: http://ollama:11434
+      N8N_ROUTER_URL: http://n8n:5678/webhook/github
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:?set it in .env}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:?set it in .env}
+      REVIEW_MIN_SCORE: ${REVIEW_MIN_SCORE:-0.80}
+      # A server has no Claude Code login, so it uses an API key.
+      CLAUDE_MODE: api
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set it in .env}
+      DAILY_CALL_CAP: ${DAILY_CALL_CAP:-200}
+      DAILY_TOKEN_CAP: ${DAILY_TOKEN_CAP:-2000000}
+    networks:
+      default:
+        aliases: [host.docker.internal]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=10)"]
+      interval: 15s
+      timeout: 12s
+      retries: 6
+
+  dashboard:
+    build: ./dashboard
+    restart: unless-stopped
+    environment:
+      KEEP_API_URL: http://backend:8000
+      KEEP_API_KEY: ${KEEP_API_KEY:?set it in .env}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?set it in .env}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2.11.9
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      KEEP_DOMAIN: ${KEEP_DOMAIN:?set it in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [backend, dashboard]
+
+volumes:
+  caddy_data:
+  caddy_config:

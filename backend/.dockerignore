@@ -1,0 +1,5 @@
+# Only what the image needs. Everything else (.venv, tests, any .env) stays out.
+*
+!requirements.txt
+!app
+**/__pycache__
