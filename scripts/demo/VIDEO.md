@@ -16,7 +16,7 @@ About 3 minutes. Set up with "Before class" in [DEMO.md](DEMO.md) first, and cop
 | 0:50 | KEEP's comment. Scroll slowly | "KEEP found the old decisions this breaks. It quotes the line, the decision, and who made it. With no idempotency key, this could charge a customer twice." |
 | 1:20 | Reply `keep: accidental`, then KEEP's answer | "I tell it that was a mistake, and the decisions stand. Only people with write access can give KEEP commands." |
 | 1:35 | The `demo-orders-pagination` pull request and its comment | "No decision mentions this file. KEEP matched it by meaning, not by file name." |
-| 1:55 | Merge the `demo-refund-queue` pull request. KEEP records KEEP-D-012. Refresh the map | "It also learns. This pull request explained a new rule, so KEEP saved it. Nobody wrote a document." |
+| 1:55 | Merge the `demo-refund-queue` pull request. KEEP records KEEP-D-025. Refresh the map | "It also learns. This pull request explained a new rule, so KEEP saved it. Nobody wrote a document." |
 | 2:20 | Ask: `Why do charges need an idempotency key?` | "Anyone can ask why, and see the decisions behind the answer light up." |
 | 2:40 | The "How it fits together" diagram in the README | "GitHub calls FastAPI, n8n routes the event, Claude judges, and MongoDB and Neo4j hold the memory. The code decides what is allowed. Claude only judges and writes." |
 | 2:55 | Title card with the repo address | "KEEP. Your codebase remembers." |

@@ -15,6 +15,7 @@ export interface GraphNode {
   reason?: string;
   rule?: string;
   source?: string;
+  sample?: boolean;
   decided_by?: string[];
   files?: string[];
   created_at?: string;

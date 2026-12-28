@@ -122,13 +122,166 @@
       "decided_by": ["keep-demo-ravi", "shivawork-arch"],
       "files": ["src/clients/http.py"],
       "confidence": "HIGH"
+    },
+    {
+      "title": "Product search on Postgres",
+      "decision": "Search the product catalogue with Postgres full-text search",
+      "rejected": "Running Elasticsearch",
+      "reason": "A second data store needed its own backups and on-call, for a catalogue of 40,000 products",
+      "future_implication": "Add search fields to the Postgres index; no separate search engine below a million products",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-omar"],
+      "files": ["src/search/index.py"],
+      "confidence": "MEDIUM"
+    },
+    {
+      "title": "Product images in object storage",
+      "decision": "Store product images in object storage and serve them through the CDN",
+      "rejected": "Saving images on the app server's disk",
+      "reason": "A redeploy wiped the disk and 300 product pages lost their pictures",
+      "future_implication": "Never write user or product files to the app server's disk",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-mia"],
+      "files": ["src/media/images.py"],
+      "confidence": "HIGH"
+    },
+    {
+      "title": "Feature flags for risky launches",
+      "decision": "Ship risky features behind a flag that is off by default",
+      "rejected": "Long-lived release branches",
+      "reason": "A three-week branch took two days to merge and broke the cart",
+      "future_implication": "New customer-facing features start behind a flag in src/flags.py",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-lee", "keep-demo-mia"],
+      "files": ["src/flags.py"],
+      "confidence": "HIGH"
+    },
+    {
+      "title": "Verify webhook signatures",
+      "decision": "Check the signature on every incoming webhook before reading the body",
+      "rejected": "Trusting the sender's IP address",
+      "reason": "A test script marked unpaid orders as paid by posting to our webhook",
+      "future_implication": "No webhook handler may read its payload before the signature check",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-ravi"],
+      "files": ["src/webhooks/verify.py"],
+      "confidence": "HIGH",
+      "security_relevant": true
+    },
+    {
+      "title": "Limit login attempts",
+      "decision": "Allow 5 failed logins per account and address in 15 minutes",
+      "rejected": "Locking the account for good",
+      "reason": "Password guessing hit 2,000 accounts in one night, and permanent locks flooded support",
+      "future_implication": "Every endpoint that checks a secret needs an attempt limit",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-ravi", "keep-demo-omar"],
+      "files": ["src/auth/ratelimit.py", "src/auth/session.py"],
+      "confidence": "HIGH",
+      "security_relevant": true
+    },
+    {
+      "title": "Structured logs with a request ID",
+      "decision": "Write logs as JSON with a request ID on every line",
+      "rejected": "Free-text log lines",
+      "reason": "Tracing one failed order meant searching four servers by hand",
+      "future_implication": "Pass the request ID through; log fields, not sentences",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-omar"],
+      "files": ["src/logging.py"],
+      "confidence": "HIGH"
+    },
+    {
+      "title": "No personal data in logs",
+      "decision": "Mask names, emails and addresses before anything is logged",
+      "rejected": "Cleaning the logs once a month",
+      "reason": "A support export of the logs contained 900 customer emails",
+      "future_implication": "Log customer IDs only, never contact details",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-ravi", "keep-demo-omar"],
+      "files": ["src/logging.py"],
+      "confidence": "HIGH",
+      "security_relevant": true
+    },
+    {
+      "title": "Reserve stock at checkout",
+      "decision": "Hold stock for 10 minutes when checkout starts",
+      "rejected": "Taking stock only after payment",
+      "reason": "Two customers paid for the same last item 40 times in one sale weekend",
+      "future_implication": "Any flow that sells an item must reserve it first",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-mia", "keep-demo-ana"],
+      "files": ["src/orders/checkout.py", "src/orders/stock.py"],
+      "confidence": "HIGH"
+    },
+    {
+      "title": "Order status is a state machine",
+      "decision": "Change order status only through the allowed steps in one module",
+      "rejected": "Setting the status field directly",
+      "reason": "Cancelled orders were shipped because a job overwrote their status",
+      "future_implication": "Never assign order.status directly; call the transition helper",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-mia"],
+      "files": ["src/orders/status.py"],
+      "confidence": "HIGH"
+    },
+    {
+      "title": "Email templates live in the repo",
+      "decision": "Keep email templates in the repo and review them like code",
+      "rejected": "Editing templates in the mail provider's website",
+      "reason": "An unreviewed edit sent 12,000 customers a broken order link",
+      "future_implication": "No email text outside src/email/templates",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-mia", "keep-demo-lee"],
+      "files": ["src/email/templates.py"],
+      "confidence": "MEDIUM"
+    },
+    {
+      "title": "Reports read from the replica",
+      "decision": "Run reports against the read-only copy of the database",
+      "rejected": "Running reports on the main database",
+      "reason": "The monthly sales report slowed checkout to eight seconds",
+      "future_implication": "Heavy read-only queries use the replica connection",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-omar"],
+      "files": ["src/reports/daily.py", "src/db/models.py"],
+      "confidence": "HIGH"
+    },
+    {
+      "title": "Check settings at startup",
+      "decision": "Load all settings through one typed class and stop at startup if one is missing",
+      "rejected": "Reading environment variables where they are used",
+      "reason": "A missing key was only noticed when the first customer tried to pay",
+      "future_implication": "Add new settings to src/config.py, never os.environ in other files",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-omar", "keep-demo-lee"],
+      "files": ["src/config.py"],
+      "confidence": "HIGH"
+    },
+    {
+      "title": "Contract tests for carriers",
+      "decision": "Test each shipping carrier against its recorded responses in CI",
+      "rejected": "Testing only against a hand-written fake",
+      "reason": "The fake kept passing for a month after a carrier renamed a field",
+      "future_implication": "A new carrier needs a recorded contract test",
+      "source": {"type": "pr", "url": "https://github.com/shivawork-arch/keep-sandbox", "ref": "seed"},
+      "decided_by": ["keep-demo-ana"],
+      "files": ["src/shipping/carriers.py"],
+      "confidence": "MEDIUM"
     }
   ],
   "links": [
     ["KEEP-D-001", "KEEP-D-006"],
     ["KEEP-D-001", "KEEP-D-011"],
     ["KEEP-D-006", "KEEP-D-005"],
-    ["KEEP-D-011", "KEEP-D-010"]
+    ["KEEP-D-011", "KEEP-D-010"],
+    ["KEEP-D-014", "KEEP-D-023"],
+    ["KEEP-D-016", "KEEP-D-002"],
+    ["KEEP-D-016", "KEEP-D-004"],
+    ["KEEP-D-018", "KEEP-D-017"],
+    ["KEEP-D-019", "KEEP-D-020"],
+    ["KEEP-D-022", "KEEP-D-008"],
+    ["KEEP-D-024", "KEEP-D-011"]
   ],
   "patterns": [
     {
@@ -148,6 +301,24 @@
       "bad_example": "print(f\"charged {order_id}\")",
       "good_example": "log.info(\"charged %s\", order_id)",
       "established_by": ["keep-demo-ravi"]
+    },
+    {
+      "rule": "Build paths with pathlib, not os.path",
+      "anti_pattern": "os.path.join and string paths",
+      "language": "python",
+      "reason": "String paths broke on Windows laptops",
+      "bad_example": "os.path.join(root, \"images\", name)",
+      "good_example": "root / \"images\" / name",
+      "established_by": ["keep-demo-omar"]
+    },
+    {
+      "rule": "No bare except",
+      "anti_pattern": "except: with no exception type",
+      "language": "python",
+      "reason": "A bare except hid a failed payment for two days",
+      "bad_example": "except:\n    pass",
+      "good_example": "except httpx.TimeoutException as e:",
+      "established_by": ["keep-demo-ana"]
     }
   ]
 }
