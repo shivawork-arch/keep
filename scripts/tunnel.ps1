@@ -40,7 +40,7 @@ if (-not $url) { throw "No tunnel URL after 30s. See $log" }
 Write-Host "Tunnel: $url"
 
 Write-Host "Waiting for the tunnel to answer..."
-for ($i = 0; $i -lt 24; $i++) {
+for ($i = 0; $i -lt 72; $i++) {   # Cloudflare can take minutes to publish a new address
     Start-Sleep -Seconds 5
     try {
         Invoke-RestMethod "$url/health" -TimeoutSec 5 | Out-Null
@@ -50,4 +50,4 @@ for ($i = 0; $i -lt 24; $i++) {
         exit 0
     } catch { }
 }
-throw "Tunnel started but $url/health did not answer in 2 minutes. See $log"
+throw "Tunnel started but $url/health did not answer in 6 minutes. See $log"

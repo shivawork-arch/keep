@@ -82,6 +82,10 @@ Then:
 
 Tests: `cd backend; pytest -q` and `cd dashboard; npm test` (needs Node 22.18+).
 
+## Put it on a server
+
+[docs/DEPLOY.md](docs/DEPLOY.md): one Linux server, Docker Compose, HTTPS through Caddy, Claude through an API key.
+
 ## Who can get in
 
 - **Backend:** every endpoint needs the `X-KEEP-Key` header, except `/github/webhook` (GitHub signs those calls) and
