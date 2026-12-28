@@ -11,7 +11,7 @@ from tests.fakes import API_KEY, FakeDB
 TUNNEL = {"cf-connecting-ip": "203.0.113.7"}  # cloudflared adds this to every tunnelled request
 KEY = {"X-KEEP-Key": API_KEY}
 PRIVATE = [
-    ("GET", "/stats"), ("GET", "/graph"), ("GET", "/decisions/KEEP-D-001"), ("GET", "/docs"),
+    ("GET", "/stats"), ("GET", "/graph"), ("GET", "/activity"), ("GET", "/decisions/KEEP-D-001"), ("GET", "/docs"),
     ("GET", "/openapi.json"), ("POST", "/ask"), ("POST", "/agents/pr-review"), ("POST", "/decisions"),
 ]
 

@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from neo4j import AsyncGraphDatabase
 from pymongo import AsyncMongoClient
 
+from app.activity import activity
 from app.claude import BudgetExceeded, Budget, ClaudeError, ClaudeResult, ask_claude
 from app.config import Settings
 from app.embeddings import Embedder
@@ -366,6 +367,11 @@ async def guardrail_builder(body: GuardrailRequest, request: Request) -> Guardra
 @app.get("/graph")
 async def graph_data(request: Request) -> dict:
     return await graph(request.app.state.db)
+
+
+@app.get("/activity")
+async def recent_activity(request: Request) -> dict:
+    return await activity(request.app.state.db, request.app.state.neo4j)
 
 
 @app.get("/health-report")

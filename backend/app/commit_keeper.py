@@ -69,6 +69,7 @@ class LedgerEntry(BaseModel):
     breaking_risk: str
     summary: str
     summary_by: str  # ollama model name, or "fallback"
+    sample: bool = False  # made up, from scripts/seed.json
     needs_sync: bool = False
 
 
@@ -146,13 +147,17 @@ async def keep_commit(settings, db, driver, gh, req: CommitRequest, client: http
         removed=[f["filename"] for f in files if f.get("status") == "removed"],
         domains=domains, breaking_risk=breaking_risk(files, domains), summary=summary, summary_by=by,
     )
+    return await save_commit(db, driver, entry)
+
+
+async def save_commit(db, driver, entry: LedgerEntry) -> LedgerEntry:
     doc = entry.model_dump(exclude={"id"})
     doc["_id"] = entry.id
     await db.commit_ledger.insert_one(doc)
     try:
         await driver.execute_query(COMMIT_NODE, sha=entry.sha, repo=entry.repo, branch=entry.branch,
                                    risk=entry.breaking_risk, date=entry.date.isoformat(),
-                                   files=paths, authors=authors)
+                                   files=entry.added + entry.modified + entry.removed, authors=entry.authors)
     except Exception as e:
         log.warning("Graph write failed for commit %s: %s", entry.id, e)
         await db.commit_ledger.update_one({"_id": entry.id}, {"$set": {"needs_sync": True}})
