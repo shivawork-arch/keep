@@ -1,7 +1,7 @@
 # Prepare the demo branches in keep-sandbox (pushes branches only; open the PRs live in the demo).
-# Run:  powershell -ExecutionPolicy Bypass -File C:\Users\shiva\keep\scripts\demo\prepare.ps1
+# Run:  powershell -ExecutionPolicy Bypass -File scripts\demo\prepare.ps1
 # Note: git prints progress on stderr, so errors are checked with $LASTEXITCODE, not ErrorActionPreference.
-$sandbox = "C:\Users\shiva\keep-sandbox"
+$sandbox = Join-Path $HOME "keep-sandbox"
 $files = Join-Path $PSScriptRoot "files"
 $branches = [ordered]@{
     "demo-payment-retry"     = "Retry failed charges"

@@ -1,6 +1,6 @@
 # Start a Cloudflare quick tunnel to FastAPI (the GitHub front door) and check it works.
 # GitHub -> tunnel -> FastAPI /github/webhook (signature check) -> n8n on localhost.
-# Run:  powershell -ExecutionPolicy Bypass -File C:\Users\shiva\keep\scripts\tunnel.ps1
+# Run:  powershell -ExecutionPolicy Bypass -File scripts\tunnel.ps1
 # Needs uvicorn running on port 8000.
 
 $ErrorActionPreference = "Stop"
