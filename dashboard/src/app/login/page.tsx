@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Logo } from "@/components/ui";
 import { login } from "@/lib/api";
 
 export default function LoginPage() {
@@ -25,10 +26,12 @@ export default function LoginPage() {
 
   return (
     <main className="login">
-      <h1 className="title">KEEP<small>What this team decided, and why</small></h1>
+      <Logo />
+      <p className="diff"><span className="del">Ask around, and hope somebody remembers</span>
+        <span className="add">Read what this team decided, and why</span></p>
       <form method="post" onSubmit={submit}>
         <label htmlFor="password">Password</label>
-        <div className="askrow">
+        <div className="ask">
           <input id="password" name="password" type="password" required
                  autoComplete="current-password" autoFocus aria-describedby="login-error" />
           <button type="submit" disabled={busy}>{busy ? "Checking…" : "Log in"}</button>

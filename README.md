@@ -21,8 +21,9 @@ backoff, and nobody remembers why it was banned. KEEP remembers, and says so on 
 | On demand | **Ask**, **Onboarding**, **Migrate** | Answer questions from memory (also from the dashboard); a brief for new developers; build memory from past PRs. |
 
 The dashboard shows the memory as a graph (decisions linked to the files they govern and the people who made
-them), with decisions, change log, health report and onboarding brief, and an ask box whose answers
-light up the decisions they cite.
+them), and an ask box whose answers light up the decisions they cite. Three more pages: every decision written
+like a code change (rejected in red, decided in green), what KEEP caught on each pull request and whether it was
+fixed, and a reading list for new developers.
 
 ## How it fits together
 

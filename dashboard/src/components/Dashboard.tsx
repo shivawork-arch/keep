@@ -1,232 +1,160 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import Graph from "@/components/Graph";
-import { ask, get, logout, type AskAnswer, type GraphEdge, type GraphNode, type Stats } from "@/lib/api";
-import { Markdown } from "@/lib/markdown";
+import DecisionsPage from "@/components/DecisionsPage";
+import HealthPage from "@/components/HealthPage";
+import MapPage, { type Reply } from "@/components/MapPage";
+import OnboardingPage from "@/components/OnboardingPage";
+import { Logo } from "@/components/ui";
+import { ask, get, logout, type Activity, type GraphEdge, type GraphNode, type Stats } from "@/lib/api";
+import { brokenCounts, byId, countOutcomes, folders, plural, type Folder } from "@/lib/insights";
 
-const SHEETS = ["Map", "Decisions", "Health", "Onboarding"] as const;
-type Sheet = (typeof SHEETS)[number];
+const PAGES = ["Map", "Decisions", "Health", "Onboarding"] as const;
+type Page = (typeof PAGES)[number];
+interface GraphData { nodes: GraphNode[]; edges: GraphEdge[] }
+
+/** Everything the pages show, worked out once from what the backend sent. */
+export interface Memory extends Activity, GraphData {
+  now: number;
+  decisions: GraphNode[];
+  replaced: GraphNode[];
+  rules: GraphNode[];
+  incidents: GraphNode[];
+  folders: Folder[];
+  broken: Map<string, number>;
+  behind: (incident: string) => string[];
+  mixed: boolean; // sample records stand beside real ones, so each is marked
+  sampleNote: string | null;
+  outOfStep: number | null;
+  callCap: number;
+}
+export interface PageProps { memory: Memory; open: (id: string) => void }
+
+function remember(stats: Stats, graph: GraphData, activity: Activity, now: number): Memory {
+  const of = (kind: GraphNode["kind"]) => graph.nodes.filter((n) => n.kind === kind).sort(byId);
+  const decisions = of("decision"), incidents = of("incident");
+  const records = [...decisions, ...incidents, ...activity.reviews, ...activity.commits];
+  const made = records.filter((r) => r.sample).length, mixed = made > 0 && made < records.length;
+  return { ...graph, ...activity, now, decisions, incidents, mixed,
+    replaced: decisions.filter((d) => d.status !== "active"),
+    rules: of("pattern").filter((r) => r.status === "active"),
+    folders: folders(decisions),
+    broken: brokenCounts(activity.reviews),
+    behind: (id) => graph.edges.filter((e) => e.source === id).map((e) => e.target),
+    sampleNote: made === 0 ? null : mixed ? "Includes sample data" : "Sample data",
+    outOfStep: activity.out_of_step, callCap: stats.usage.call_cap };
+}
+
+async function fetchMemory() {
+  const [s, g, a] = await Promise.all([get<Stats>("/stats"), get<GraphData>("/graph"), get<Activity>("/activity")]);
+  return { s, g, a, at: Date.now() };
+}
 
 export default function Dashboard() {
-  const [sheet, setSheet] = useState<Sheet>("Map");
+  const [page, setPage] = useState<Page>("Map");
   const [stats, setStats] = useState<Stats | null>(null);
-  const [graph, setGraph] = useState<{ nodes: GraphNode[]; edges: GraphEdge[] } | null>(null);
-  const [health, setHealth] = useState("");
-  const [onboarding, setOnboarding] = useState("");
+  const [graph, setGraph] = useState<GraphData | null>(null);
+  const [activity, setActivity] = useState<{ data: Activity; at: number } | null>(null);
   const [selected, setSelected] = useState<GraphNode | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
+  const [place, setPlace] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
-  const [reply, setReply] = useState<{ q: string; a?: AskAnswer; err?: string } | null>(null);
+  const [reply, setReply] = useState<Reply | null>(null);
+
+  const load = useCallback(() => fetchMemory().then(({ s, g, a, at }) => {
+    setError("");
+    setStats(s);
+    setGraph((old) => (JSON.stringify(old) === JSON.stringify(g) ? old : g)); // same memory: keep the map as the reader left it
+    setActivity({ data: a, at });
+  }, (e: Error) => setError(e.message)), []);
+  useEffect(() => { load(); }, [load]);
+
+  const memory = useMemo(() => (stats && graph && activity ? remember(stats, graph, activity.data, activity.at) : null), [stats, graph, activity]);
+  const lit = useMemo(() => (selected ? [selected.id] : reply?.answer?.cited.map((c) => c.id) ?? []), [selected, reply]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const q = question.trim();
     if (q.length < 3 || asking) return;
-    setAsking(true); setSelected(null); setSheet("Map");
+    setAsking(true); setSelected(null); setPage("Map");
     try {
-      setReply({ q, a: await ask(q) });
+      setReply({ question: q, answer: await ask(q) });
       load(); // the call shows up in today's Claude count
     } catch (err) {
-      setReply({ q, err: (err as Error).message });
+      setReply({ question: q, error: (err as Error).message });
     } finally {
       setAsking(false);
     }
   };
 
-  const load = useCallback(async () => {
-    try {
-      setError("");
-      const [s, g, h, o] = await Promise.all([
-        get<Stats>("/stats"),
-        get<{ nodes: GraphNode[]; edges: GraphEdge[] }>("/graph"),
-        get<{ markdown: string }>("/health-report"),
-        get<{ markdown: string }>("/onboarding"),
-      ]);
-      setStats(s);
-      setGraph((old) => (JSON.stringify(old) === JSON.stringify(g) ? old : g)); // same memory: keep the map as the reader left it
-      setHealth(h.markdown); setOnboarding(o.markdown);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, []);
+  const showOnMap = (id: string) => { setSelected(graph?.nodes.find((n) => n.id === id) ?? null); setPage("Map"); };
+  const read = (id: string) => {
+    if (page !== "Decisions") setPlace(null);
+    setReading(id); setPage("Decisions");
+  };
+  /** An ID was clicked: the map lights it up, any other page opens the decision to read. */
+  const open = (id: string) => (page === "Map" || !id.startsWith("KEEP-D-") ? showOnMap(id) : read(id));
+  const browse = (path: string) => { setPlace(path); setReading(null); setPage("Decisions"); };
 
-  useEffect(() => { load(); }, [load]);
-  const onSelect = useCallback((n: GraphNode | null) => setSelected(n), []);
-  const lit = useMemo(() => (selected ? [selected.id] : reply?.a?.cited.map((c) => c.id) ?? []), [selected, reply]);
-  const decisions = (graph?.nodes ?? []).filter((n) => n.kind === "decision")
-    .sort((a, b) => a.id.localeCompare(b.id));
-
-  const samples = decisions.filter((d) => d.sample).length;
+  const toFix = memory ? countOutcomes(memory.reviews).open : 0;
+  const counts: Record<Page, string> = { Map: "", Decisions: memory ? String(memory.decisions.length) : "", Health: toFix ? `${toFix} to fix` : "", Onboarding: "" };
 
   return (
-    <main className={sheet === "Map" ? "chart mapview" : "chart"}>
-      <header className="head">
-        <h1 className="title">KEEP</h1>
-        <nav className="index" aria-label="Pages">
-          {SHEETS.map((s) => (
-            <button key={s} aria-current={sheet === s ? "page" : undefined} onClick={() => setSheet(s)}>{s}</button>
-          ))}
-        </nav>
-        {samples > 0 && (
-          <span className="sample" title="The team and its decisions are made up.">
-            {samples === decisions.length ? "Sample data" : "Includes sample data"}
-          </span>
-        )}
+    <div className="app">
+      <header className="top">
+        <Logo />
+        <form className="ask" onSubmit={submit}>
+          <label className="sr" htmlFor="q">Ask the team&apos;s memory</label>
+          <input id="q" value={question} onChange={(e) => setQuestion(e.target.value)}
+                 placeholder="Ask why, for example: why can't we use exponential backoff?" autoComplete="off" />
+          <button type="submit" disabled={asking || question.trim().length < 3}>{asking ? "Asking…" : "Ask"}</button>
+        </form>
+        {memory?.sampleNote && <span className="tag amber" title="The team and its decisions are made up.">{memory.sampleNote}</span>}
         <button className="quiet" onClick={load}>Refresh</button>
         <button className="quiet" onClick={() => logout().catch((e: Error) => setError(e.message))}>Log out</button>
       </header>
 
-      {error && <p className="error">{error}</p>}
+      <aside className="side">
+        <nav aria-label="Pages">
+          {PAGES.map((p) => <button key={p} aria-current={page === p ? "page" : undefined} onClick={() => setPage(p)}>{p}<em>{counts[p]}</em></button>)}
+        </nav>
+        {!!memory?.folders.length && <FileTree folders={memory.folders} place={page === "Decisions" ? place : null} browse={browse} />}
+      </aside>
 
-      {sheet === "Map" && graph && (
-        <section className="map" aria-label="Decision map">
-          <Legend />
-          <Graph nodes={graph.nodes} edges={graph.edges} onSelect={onSelect} lit={lit} />
-          {selected && <Callout n={selected} onClose={() => setSelected(null)} />}
-          {!selected && reply && <Answer r={reply} onClose={() => setReply(null)}
-            onOpen={(id) => setSelected(graph.nodes.find((n) => n.id === id) ?? null)} />}
-        </section>
+      <main>
+        {error && <p className="error">{error}</p>}
+        {!memory && !error && <p className="empty">Reading the team&apos;s memory…</p>}
+        {memory && page === "Map" && <MapPage memory={memory} open={open} selected={selected} onSelect={setSelected} reply={reply}
+          closeReply={() => setReply(null)} lit={lit} readDecision={read} />}
+        {memory && page === "Decisions" && <DecisionsPage memory={memory} open={open} current={reading} place={place}
+          clearPlace={() => setPlace(null)} startOver={() => setReading(null)} showOnMap={showOnMap} />}
+        {memory && page === "Health" && <HealthPage memory={memory} open={open} />}
+        {memory && page === "Onboarding" && <OnboardingPage memory={memory} open={open} />}
+      </main>
+
+      {stats && memory && (
+        <footer className="status">
+          <span className={memory.outOfStep === 0 ? "ok" : "bad"}>{memory.outOfStep === 0 ? "memory in step" : memory.outOfStep === null ? "graph database not answering" : `${plural(memory.outOfStep, "record")} out of step`}</span>
+          <span>{plural(stats.active, "active decision")}</span><span>{plural(stats.patterns, "coding rule")}</span>
+          <span>{plural(stats.incidents, "incident")}</span><span>{plural(stats.commits, "commit")}</span>
+          <span>{stats.usage.calls} of {stats.usage.call_cap} Claude calls today</span>
+        </footer>
       )}
-
-      {sheet === "Decisions" && (
-        <section className="page" aria-label="Decisions">
-          <table>
-            <thead><tr><th>ID</th><th>Decision</th><th>Rule for future code</th><th>Confidence</th><th>Files</th></tr></thead>
-            <tbody>
-              {decisions.map((d) => (
-                <tr key={d.id} className={d.status !== "active" ? "old" : ""}>
-                  <td className="ref">{d.id}</td>
-                  <td>{d.label}{d.status !== "active" && <><br /><span className="risk-HIGH">{d.status}</span></>}</td>
-                  <td>{d.rule}</td>
-                  <td className="confidence">{d.confidence?.toLowerCase()}{d.decay === "likely_outdated" && <><br /><span className="risk-MEDIUM">may be outdated</span></>}</td>
-                  <td className="paths">{d.files?.map((f) => <span key={f}>{f}</span>)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-      {sheet === "Health" && <section className="page doc" aria-label="Health report"><Markdown text={health} /></section>}
-      {sheet === "Onboarding" && <section className="page doc" aria-label="Onboarding guide"><Markdown text={onboarding} /></section>}
-
-      <footer className="foot">
-        <form className="ask" onSubmit={submit}>
-          <label htmlFor="q">Ask the team&apos;s memory</label>
-          <div className="askrow">
-            <input id="q" value={question} onChange={(e) => setQuestion(e.target.value)}
-                   placeholder="Why can't we use exponential backoff?" autoComplete="off" />
-            <button type="submit" disabled={asking || question.trim().length < 3}>{asking ? "Asking…" : "Ask"}</button>
-          </div>
-        </form>
-        {stats && <Totals s={stats} />}
-      </footer>
-    </main>
+    </div>
   );
 }
 
-function Legend() {
-  return (
-    <p className="legend" aria-label="What the marks mean">
-      {["decision", "security", "superseded", "file", "person", "incident", "rule"].map((kind) => (
-        <span key={kind}><i className={`mark ${kind}`} />{kind}</span>
-      ))}
-    </p>
+function FileTree({ folders: list, place, browse }: { folders: Folder[]; place: string | null; browse: (path: string) => void }) {
+  const row = (path: string, name: string, n: number) => (
+    <button key={path} className={path.endsWith("/") ? "folder" : "file"} aria-current={path === place ? "true" : undefined}
+            onClick={() => browse(path)} aria-label={`${path}, ${plural(n, "decision")}`}>{name}<em>{n}</em></button>
   );
-}
-
-function Answer({ r, onClose, onOpen }: {
-  r: { q: string; a?: AskAnswer; err?: string }; onClose: () => void; onOpen: (id: string) => void;
-}) {
   return (
-    <aside className="callout" aria-label="Answer" aria-live="polite">
-      <button className="close" onClick={onClose} aria-label="Close answer">×</button>
-      <div className="id">You asked</div>
-      <h2>{r.q}</h2>
-      {r.err && <p className="error">{r.err}</p>}
-      {r.a && (
-        <>
-          <p>{r.a.answer}</p>
-          {!!r.a.cited.length && (
-            <dl><dt>From these decisions, lit up on the map</dt>
-              {r.a.cited.map((c) => (
-                <dd key={c.id}>
-                  <button className="cite" onClick={() => onOpen(c.id)}>
-                    {c.id} {c.title}{c.status !== "active" ? ` (${c.status})` : ""}
-                  </button>
-                </dd>
-              ))}
-            </dl>
-          )}
-        </>
-      )}
-    </aside>
-  );
-}
-
-function Totals({ s }: { s: Stats }) {
-  const counts: [number, string][] = [[s.active, "decision"], [s.superseded, "superseded"], [s.patterns, "coding rule"],
-    [s.incidents, "incident"], [s.commits, "commit"]];
-  return (
-    <ul className="totals" aria-label="In memory">
-      {counts.filter(([n]) => n > 0).map(([n, name]) => (
-        <li key={name}><b>{n}</b> {name}{n === 1 || name === "superseded" ? "" : "s"}</li>
-      ))}
-      <li>{s.usage.calls} of {s.usage.call_cap} Claude calls today</li>
-    </ul>
-  );
-}
-
-function Callout({ n, onClose }: { n: GraphNode; onClose: () => void }) {
-  return (
-    <aside className="callout" aria-label="Details">
-      <button className="close" onClick={onClose} aria-label="Close details">×</button>
-      {n.kind === "decision" && (
-        <>
-          <div className="id">{n.id}</div>
-          <h2>{n.label}</h2>
-          <div className="badges">
-            <span className={`badge ${n.status !== "active" ? "red" : ""}`}>{n.status}</span>
-            <span className="badge">{n.confidence?.toLowerCase()} confidence</span>
-            {n.security && <span className="badge red">security</span>}
-            {n.decay === "likely_outdated" && <span className="badge amber">may be outdated</span>}
-          </div>
-          <dl>
-            <dt>Decision</dt><dd>{n.decision}</dd>
-            {n.rejected && <><dt>Rejected</dt><dd>{n.rejected}</dd></>}
-            <dt>Why</dt><dd>{n.reason}</dd>
-            <dt>Rule for future code</dt><dd>{n.rule}</dd>
-            <dt>Decided by</dt><dd>{n.decided_by?.map((p) => "@" + p).join(", ")}</dd>
-            {!!n.files?.length && <><dt>Files</dt><dd>{n.files.join(", ")}</dd></>}
-            <dt>Where it was decided</dt><dd><a href={n.source} target="_blank" rel="noreferrer">{n.source}</a></dd>
-          </dl>
-          {!!n.history?.length && (
-            <><h3>History</h3>
-              <ol>{n.history.map((h, i) => <li key={i}>{h.at.slice(0, 10)}: {h.change}</li>)}</ol></>
-          )}
-        </>
-      )}
-      {n.kind === "pattern" && (
-        <>
-          <div className="id">{n.id}</div><h2>{n.label}</h2>
-          <div className="badges"><span className="badge">{n.status}</span><span className="badge">{n.language}</span></div>
-          <dl><dt>Why</dt><dd>{n.reason}</dd>
-            {n.bad && <><dt>Instead of</dt><dd className="mono">{n.bad}</dd><dt>Write</dt><dd className="mono">{n.good}</dd></>}</dl>
-        </>
-      )}
-      {n.kind === "incident" && (
-        <>
-          <div className="id">{n.id}</div><h2>{n.label}</h2>
-          <dl><dt>What KEEP found</dt><dd>{n.summary}</dd>
-            {!!n.suspects?.length && <><dt>Check these recent changes first</dt><dd>{n.suspects.join(", ")}</dd></>}
-            {n.url && <><dt>Issue</dt><dd><a href={n.url} target="_blank" rel="noreferrer">{n.url}</a></dd></>}</dl>
-        </>
-      )}
-      {(n.kind === "file" || n.kind === "person") && (
-        <><div className="id">{n.kind}</div><h2 className={n.kind === "file" ? "path" : ""}>{n.label}</h2>
-          <p>Highlighted on the map: every decision connected to this {n.kind}.</p></>
-      )}
-    </aside>
+    <div className="tree" role="group" aria-label="Files with decisions">
+      <h2>Files with decisions</h2>
+      {list.map((f) => [row(f.path, f.path, f.decisions), ...f.files.map((x) => row(x.path, x.path.slice(x.path.lastIndexOf("/") + 1), x.decisions))])}
+    </div>
   );
 }

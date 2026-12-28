@@ -12,12 +12,14 @@ About 10 minutes. Run every step once the day before.
    `powershell -ExecutionPolicy Bypass -File C:\Users\shiva\keep\scripts\demo\prepare.ps1` (it force-pushes them).
 5. Close old PRs in keep-sandbox so only the demo ones show.
 6. `cd C:\Users\shiva\keep\dashboard; npm run dev`, then open http://localhost:3000.
-7. Check: `curl.exe http://localhost:8000/health` shows all ok, and the dashboard shows 24 decisions.
+7. Check: `curl.exe http://localhost:8000/health` shows all ok, and the dashboard shows 25 active decisions.
 
 ## 1. The memory (dashboard, Map)
 
-Show the map: the 24 decisions, linked to the files they govern and the people who made them.
-Click **Fixed retry intervals for outbound calls** (KEEP-D-001): the decision, what was rejected, why, who decided, the links to D-006 and D-011.
+Show the map: 26 decisions (one of them replaced), linked to the files they govern and the people who made them.
+Click **Fixed retry intervals for outbound calls** (KEEP-D-001): the decision, what was rejected, why and who decided.
+**Links, reviews and history** opens the full record: the links to D-006 and D-011, and the pull requests that broke it.
+Health shows what KEEP caught and what became of it. Onboarding is the reading list for a new developer.
 
 ## 2. A PR that breaks old decisions
 
@@ -26,7 +28,7 @@ On GitHub, open a PR from **demo-payment-retry**.
 - Description: `Charges fail when the payment provider blips. This retries them so we stop losing orders.`
 
 Expected KEEP comment (20 to 40 s): conflicts with D-001 (exponential backoff), D-006 (no idempotency key) and
-D-011 (no timeout), usually one more (D-010 `requests` or D-005 float money), plus pattern rules P-001 (`Optional`)
+D-011 (no timeout), usually more (D-010 `requests`, D-017 logging or D-005 float money), plus pattern rules P-001 (`Optional`)
 and P-002 (`print`). One Claude call covers all of it.
 
 Then reply on the PR: `keep: accidental` → "KEEP-D-001, … stand".
@@ -57,7 +59,7 @@ Open a PR from **demo-refund-queue**.
   latency tied up web workers during the refund rush. Rule: anything that calls the payment provider for
   refunds runs in the queue worker, never in the request.`
 
-Merge it. Expected comment: "KEEP recorded 1 decision… KEEP-D-025". Refresh the dashboard: D-025 appears on the map.
+Merge it. Expected comment: "KEEP recorded 1 decision… KEEP-D-027". Refresh the dashboard: D-027 appears on the map.
 
 ## 6. Before anyone writes code
 
@@ -73,12 +75,12 @@ Open an issue:
 - Title: `Customers charged twice on 30 Oct`
 - Body: `During the payment provider timeouts around 14:05, some customers were charged twice. Retries look involved.`
 
-Add the label `incident`. Expected: "recorded as KEEP-I-001", linked to D-006 and D-001 (often D-011 too).
+Add the label `incident`. Expected: "recorded as KEEP-I-003", linked to D-006 and D-001 (often D-011 too).
 On the dashboard the incident appears as a red diamond linked to them.
 
 ## 8. Ask
 
-In the dashboard box: `Why do charges need an idempotency key?`
+In the box at the top of the dashboard: `Why do charges need an idempotency key?`
 The answer cites D-006 and the cited decisions light up on the map.
 
 ## If something fails
