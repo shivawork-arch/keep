@@ -7,7 +7,9 @@ About 10 minutes. Run every step once the day before.
 1. `powershell -ExecutionPolicy Bypass -File C:\Users\shiva\keep\scripts\start.ps1`
 2. Put the printed URL in keep-sandbox → Settings → Webhooks → Payload URL.
 3. Reset memory to the seed: `cd C:\Users\shiva\keep\backend; python reset_memory.py ..\scripts\seed.json`
-4. `powershell -ExecutionPolicy Bypass -File C:\Users\shiva\keep\scripts\demo\prepare.ps1`
+   This deletes what KEEP remembers now, so back it up first if you need it.
+4. The four `demo-*` branches are already on keep-sandbox. Only if one is missing or changed, rebuild them with
+   `powershell -ExecutionPolicy Bypass -File C:\Users\shiva\keep\scripts\demo\prepare.ps1` (it force-pushes them).
 5. Close old PRs in keep-sandbox so only the demo ones show.
 6. `cd C:\Users\shiva\keep\dashboard; npm run dev`, then open http://localhost:3000.
 7. Check: `curl.exe http://localhost:8000/health` shows all ok, and the dashboard shows 11 decisions.
@@ -23,11 +25,11 @@ On GitHub, open a PR from **demo-payment-retry**.
 - Title: `Retry failed charges`
 - Description: `Charges fail when the payment provider blips. This retries them so we stop losing orders.`
 
-Expected KEEP comment (20 to 40 s): conflicts with D-001 (exponential backoff), D-006 (no idempotency key),
-D-005 (float money), D-011 (no timeout), plus pattern rules P-001 (`Optional`) and P-002 (`print`).
-One Claude call covers all of it.
+Expected KEEP comment (20 to 40 s): conflicts with D-001 (exponential backoff), D-006 (no idempotency key) and
+D-011 (no timeout), usually one more (D-010 `requests` or D-005 float money), plus pattern rules P-001 (`Optional`)
+and P-002 (`print`). One Claude call covers all of it.
 
-Then reply on the PR: `keep: accidental` → "KEEP-D-001… stands".
+Then reply on the PR: `keep: accidental` → "KEEP-D-001, … stand".
 
 ## 3. Same idea, different words, different file
 
@@ -41,8 +43,9 @@ found by meaning alone. This is the weak spot of path-only lookup, fixed.
 ## 4. A clean PR costs nothing
 
 Open a PR from **demo-slugify** (title `Add slugify helper`).
-Expected: "Nothing in memory touches this change. Skipped the deep review." No Claude call.
-Show the dashboard title block: the Claude call count did not move.
+Expected: "Nothing in memory touches this change. Skipped the deep review." No Claude call, so the count in the
+dashboard's title block does not move. This one is close to the line (best match 0.799, limit 0.80): with a longer
+description KEEP may ask Claude and answer "No conflicts with past decisions" instead. Both are correct.
 
 ## 5. KEEP learns from a merge
 
@@ -61,7 +64,7 @@ Open an issue:
 - Title: `Export orders to CSV`
 - Body: `Add an endpoint that returns all orders as CSV, page by page with ?page=N. Keep the last export in memory for 10 minutes so repeat downloads are fast.`
 
-Expected KEEP pre-mortem: D-007 (pagination) and D-002 (in-memory cache), with what to do instead and a checklist.
+Expected KEEP pre-mortem: D-007 (pagination), sometimes D-002 (in-memory cache), with what to do instead and a checklist.
 
 ## 7. An incident
 
@@ -69,8 +72,8 @@ Open an issue:
 - Title: `Customers charged twice on 30 Oct`
 - Body: `During the payment provider timeouts around 14:05, some customers were charged twice. Retries look involved.`
 
-Add the label `incident`. Expected: "recorded as KEEP-I-001", linked to D-006 and D-001.
-On the dashboard the incident appears as a red diamond linked to both.
+Add the label `incident`. Expected: "recorded as KEEP-I-001", linked to D-006 and D-001 (often D-011 too).
+On the dashboard the incident appears as a red diamond linked to them.
 
 ## 8. Ask
 
