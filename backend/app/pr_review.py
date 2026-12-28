@@ -25,6 +25,12 @@ SKIP_FILES = re.compile(
 )
 MAX_DIFF_CHARS = 30_000
 MAX_SEARCH_CHARS = 4_000
+# Lines that tools add to a pull request description. They say nothing about the change, but in the search
+# text they made unrelated decisions score as related.
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+TOOL_LINE = re.compile(
+    r"^[\W_]*(generated (with|by)|requested by|co-authored-by|signed-off-by)\b.*$|^\s*https?://\S+\s*$|^\s*-{3,}\s*$",
+    re.IGNORECASE | re.MULTILINE)
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 
 
@@ -296,6 +302,11 @@ NO_MEMORY_COMMENT = "**KEEP:** Nothing in memory touches this change. Skipped th
 
 # ---------- the agent ----------
 
+def without_tool_lines(body: str) -> str:
+    """The part of a pull request description that a person wrote about the change."""
+    return TOOL_LINE.sub("", HTML_COMMENT.sub("", body)).strip()
+
+
 async def related_decisions(db, driver, embedder, settings, query: str, paths: list[str]) -> list[Decision]:
     """Union of: decisions found by meaning, and decisions that govern the changed files."""
     found: dict[str, Decision] = {}
@@ -326,7 +337,7 @@ async def review_pr(settings, db, driver, embedder, gh, repo: str, number: int,
         return ReviewOutcome(status="skipped_unchanged")
     paths = [f.path for f in todo]
 
-    query = "\n".join(filter(None, [pr.get("title"), pr.get("body") or "",
+    query = "\n".join(filter(None, [pr.get("title"), without_tool_lines(pr.get("body") or ""),
                                     "\n".join(t for f in todo for _, t in f.added)]))
     decisions = await related_decisions(db, driver, embedder, settings, query, paths)
 

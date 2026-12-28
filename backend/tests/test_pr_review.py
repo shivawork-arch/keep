@@ -168,3 +168,28 @@ def test_dry_run_posts_nothing(monkeypatch):
     gh = FakeGH(FILES)
     out = run(review_pr(SETTINGS, seeded(), FakeDriver(), FakeEmbedder(), gh, "o/r", 7, post=False))
     assert out.status == "conflicts" and gh.comments == []
+
+
+def test_search_ignores_generated_footers(monkeypatch):
+    """Found in the live test: a pull request footer made unrelated decisions look related."""
+    class FooterGH(FakeGH):
+        async def pull(self, repo, number):
+            return {"title": "Add slugify helper", "body": (
+                "<!-- some-tool\nmetadata -->\n_Requested by **sam** · [thread](https://example.com/t)_\n\n"
+                "Turns titles into slugs. See https://example.com/spec for the format.\n\n---\n"
+                "🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://example.com/session\n"
+                "Co-authored-by: Bot <bot@example.com>")}
+
+    searched = []
+
+    class RecordingEmbedder(FakeEmbedder):
+        async def embed_query(self, text):
+            searched.append(text)
+            return await super().embed_query(text)
+
+    patch_claude(monkeypatch, [])
+    run(review_pr(SETTINGS, seeded(), FakeDriver(), RecordingEmbedder(), FooterGH(FILES), "o/r", 7))
+    assert searched[0].startswith(
+        "Add slugify helper\nTurns titles into slugs. See https://example.com/spec for the format.\n")
+    for noise in ("Generated", "Requested", "metadata", "session", "Co-authored"):
+        assert noise not in searched[0]
