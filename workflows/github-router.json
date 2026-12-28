@@ -461,6 +461,8 @@
       "parameters": {
         "method": "POST",
         "url": "http://host.docker.internal:8000/agents/pr-review",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -485,12 +487,20 @@
         -256
       ],
       "id": "3e7a0cc6-94dd-4ce2-a76c-a97cc0fe6bfc",
-      "name": "Call PR Review"
+      "name": "Call PR Review",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "KeepBackendKey01",
+          "name": "KEEP backend key"
+        }
+      }
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://host.docker.internal:8000/agents/decision-extractor",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -515,12 +525,20 @@
         -96
       ],
       "id": "6ee18b51-51d2-4824-aefe-27eb09e798ce",
-      "name": "Call Decision Extractor"
+      "name": "Call Decision Extractor",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "KeepBackendKey01",
+          "name": "KEEP backend key"
+        }
+      }
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://host.docker.internal:8000/agents/reply-handler",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -557,12 +575,20 @@
         224
       ],
       "id": "eebae1fb-39a2-40d9-8ae9-1defc3f15b7c",
-      "name": "Call Reply Handler"
+      "name": "Call Reply Handler",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "KeepBackendKey01",
+          "name": "KEEP backend key"
+        }
+      }
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://host.docker.internal:8000/agents/pre-mortem",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -587,12 +613,20 @@
         64
       ],
       "id": "38a606f1-77bc-474f-8a2c-21acadca452e",
-      "name": "Call Pre-Mortem"
+      "name": "Call Pre-Mortem",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "KeepBackendKey01",
+          "name": "KEEP backend key"
+        }
+      }
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://host.docker.internal:8000/agents/commit-keeper",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -625,7 +659,13 @@
         384
       ],
       "id": "676681f0-f71e-4cbe-9625-a5da5b41bb5d",
-      "name": "Call Commit Keeper"
+      "name": "Call Commit Keeper",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "KeepBackendKey01",
+          "name": "KEEP backend key"
+        }
+      }
     },
     {
       "parameters": {
@@ -672,6 +712,8 @@
       "parameters": {
         "method": "POST",
         "url": "http://host.docker.internal:8000/agents/incident-linker",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -696,7 +738,13 @@
         560
       ],
       "id": "2725c9d1-e440-4f9b-b36a-697aebbdd3eb",
-      "name": "Call Incident Linker"
+      "name": "Call Incident Linker",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "KeepBackendKey01",
+          "name": "KEEP backend key"
+        }
+      }
     }
   ],
   "pinData": {},

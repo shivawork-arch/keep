@@ -40,10 +40,14 @@ services:
       GENERIC_TIMEZONE: Asia/Dubai
       # Base address n8n shows for its webhooks. Local: GitHub goes through FastAPI first.
       WEBHOOK_URL: ${N8N_WEBHOOK_URL}
+      # Read once by scripts/n8n/setup.sh, which saves it as an n8n credential.
+      KEEP_API_KEY: ${KEEP_API_KEY}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - n8n_data:/home/node/.n8n
+      - ./scripts/n8n/setup.sh:/keep/setup.sh:ro
+      - ./workflows:/keep/workflows:ro
 
 volumes:
   mongodb_data:
