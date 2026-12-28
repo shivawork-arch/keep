@@ -15,6 +15,7 @@ from app.claude import ask_claude
 from app.models import Decision
 from app.patterns import Pattern, language_of, patterns_for
 from app.review_layers import dependency_changes, linked_issues, security_hits
+from app.reviews import conflicts_after_review
 from app.search import SearchRequest, search_decisions
 from app.store import from_mongo
 
@@ -330,8 +331,8 @@ async def review_pr(settings, db, driver, embedder, gh, repo: str, number: int,
     # Re-review only files whose content changed since the last review (cost rule).
     key = f"{repo}#{number}"
     # Stored as a list of {path, hash}: file paths contain dots, which make poor Mongo field names.
-    stored = (await db.pr_reviews.find_one({"_id": key}) or {}).get("files", [])
-    prev = {f["path"]: f["hash"] for f in stored}
+    stored = await db.pr_reviews.find_one({"_id": key}) or {}
+    prev = {f["path"]: f["hash"] for f in stored.get("files", [])}
     todo = [f for f in files if prev.get(f.path) != f.patch_hash]
     if not todo:
         return ReviewOutcome(status="skipped_unchanged")
@@ -399,7 +400,12 @@ async def review_pr(settings, db, driver, embedder, gh, repo: str, number: int,
         merged = {**prev, **{f.path: f.patch_hash for f in todo}}
         await db.pr_reviews.update_one(
             {"_id": key}, {"$set": {"files": [{"path": p, "hash": h} for p, h in merged.items()],
+                                    "title": pr.get("title"), "url": pr.get("html_url"),
                                     "last_conflicts": [c.decision_id for c in outcome.conflicts],
+                                    "conflicts": conflicts_after_review(
+                                        stored.get("conflicts", []),
+                                        [(c.decision_id, c.file) for c in outcome.conflicts],
+                                        reviewed=set(paths), in_pr={f.path for f in files}),
                                     "reviewed_at": datetime.now(timezone.utc),
                                     "resolved": not outcome.conflicts, "followed_up": False}},
             upsert=True)

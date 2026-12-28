@@ -19,6 +19,7 @@ from app.onboarding import brief
 from app.patterns import set_pattern_status
 from app.github_api import GitHubError
 from app.models import Confidence, DecisionIn, Origin
+from app.reviews import keep_on_purpose
 from app.store import get_decision, save_decision, supersede
 
 log = logging.getLogger("keep")
@@ -172,8 +173,12 @@ async def handle_reply(settings, db, driver, embedder, gh, req: ReplyRequest) ->
                                created=[n for n, _, _ in created], comment="\n".join(lines))
 
     if req.post and out.action in ("accidental", "intentional"):
-        await db.pr_reviews.update_one({"_id": f"{req.repo}#{req.number}"},
-                                       {"$set": {"resolved": True}}, upsert=True)
+        key = {"_id": f"{req.repo}#{req.number}"}
+        change = {"resolved": True}
+        review = await db.pr_reviews.find_one(key) or {}
+        if out.action == "intentional" and "conflicts" in review:
+            change["conflicts"] = keep_on_purpose(review["conflicts"], set(out.targets))
+        await db.pr_reviews.update_one(key, {"$set": change}, upsert=True)
     if req.post and out.comment:
         await gh.comment(req.repo, req.number, out.comment)
     return out
