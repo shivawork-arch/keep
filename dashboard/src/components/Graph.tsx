@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { Core } from "cytoscape";
 import type { GraphEdge, GraphNode } from "@/lib/api";
-import { drawMap, lightUp, reveal } from "@/lib/map";
+import { drawMap, lightUp, MAP_FONT, reveal } from "@/lib/map";
 
 /** The decision map. `lit` holds the ids to light up: the clicked node, or the decisions an answer cited. */
 export default function Graph({ nodes, edges, onSelect, lit }: {
@@ -25,7 +25,8 @@ export default function Graph({ nodes, edges, onSelect, lit }: {
     let cancelled = false;
     (async () => {
       const cytoscape = (await import("cytoscape")).default; // browser-only library
-      await document.fonts.ready; // labels are painted on a canvas, which does not repaint when a font arrives
+      // allSettled: without the font the map is still drawn, in the fallback one
+      await Promise.allSettled([400, 500, 700].map((weight) => document.fonts.load(`${weight} 14px ${MAP_FONT}`)));
       if (cancelled || !box.current) return;
       const cy = drawMap(cytoscape, box.current, nodes, edges, litRef.current);
       cyRef.current = cy;

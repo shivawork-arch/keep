@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Archivo, IBM_Plex_Mono } from "next/font/google";
+import { Alegreya_Sans, IBM_Plex_Mono, Marcellus } from "next/font/google";
 import "./globals.css";
 
-// Archivo has a width axis: condensed for the title, normal width for everything else.
-const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
-const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400", "500"] });
+// Marcellus for titles and numbers, Alegreya Sans for everything read or labelled on the map, Plex Mono for code.
+const marcellus = Marcellus({ variable: "--font-marcellus", subsets: ["latin"], weight: "400" });
+const alegreya = Alegreya_Sans({ variable: "--font-alegreya", subsets: ["latin"], weight: ["400", "500", "700"] });
+const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
   title: "KEEP",
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${archivo.variable} ${plexMono.variable}`}>
+    <html lang="en" className={`${marcellus.variable} ${alegreya.variable} ${plexMono.variable}`}>
       <body>{children}</body>
     </html>
   );

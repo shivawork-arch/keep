@@ -3,17 +3,19 @@ import type cytoscape from "cytoscape";
 import type { GraphEdge, GraphNode } from "@/lib/api";
 import { layoutMap, type Box } from "./map-layout.ts";
 
-const CHALK = "#eaf2fb", LINE = "#6f9ccb", RED = "#ff6b84", AMBER = "#f2c14e", RULE = "#b9a6ff";
-const PAPER = "#0f2f57", DECISION = "#cfe3fa", GLOW = "#7db4f0";
-const SANS = "Archivo, system-ui, sans-serif", MONO = "IBM Plex Mono, monospace";
+const STAR = "#fbf3df", TEXT = "#f1ead8", BRASS = "#e2b866", CORAL = "#ff8562";
+const SEA = "#7fb0ae", SEA_TEXT = "#9cc4c1", THREAD = "#5b8d8c", NIGHT = "#081a1e";
+/** Labels are painted on a canvas, so this font must be loaded before the map is drawn. */
+export const MAP_FONT = '"Alegreya Sans"';
 const SMALL_SCREEN_ZOOM = 0.85;
+const PANEL_WIDTH = 382, PANEL_FROM = 861; // the details panel covers this much of the right side on wide screens
 
 const LABEL = { // text size, average letter width, and where a caption wraps
-  decision: { size: 13.5, letter: 7.1, wrap: 136 },
-  file: { size: 12, letter: 7.2, wrap: 400 },
-  person: { size: 13, letter: 6.9, wrap: 400 },
-  incident: { size: 13.5, letter: 7.1, wrap: 136 },
-  pattern: { size: 12.5, letter: 6.5, wrap: 330 },
+  decision: { size: 14.5, letter: 7.1, wrap: 136 },
+  file: { size: 13.5, letter: 6.6, wrap: 400 },
+  person: { size: 14.5, letter: 7, wrap: 400 },
+  incident: { size: 14.5, letter: 7.1, wrap: 136 },
+  pattern: { size: 13.5, letter: 6.5, wrap: 330 },
 } as const;
 const LINE_HEIGHT = 1.15, LABEL_GAP = 5;
 
@@ -38,7 +40,7 @@ function caption(n: GraphNode): string {
 /** Decisions with more links are drawn bigger. */
 function markSize(n: GraphNode, links: number): number {
   if (n.kind === "decision") return Math.min(24 + links * 4, 56);
-  return { file: 11, person: 32, incident: 38, pattern: 20 }[n.kind];
+  return { file: 7, person: 32, incident: 38, pattern: 20 }[n.kind];
 }
 
 function boxOf(n: GraphNode, text: string, size: number): Box {
@@ -47,30 +49,30 @@ function boxOf(n: GraphNode, text: string, size: number): Box {
     up: size / 2, down: size / 2 + LABEL_GAP + rows.length * font * LINE_HEIGHT };
 }
 
-const glow = (color: string, opacity: number) => ({ "underlay-color": color, "underlay-opacity": opacity, "underlay-padding": 7, "underlay-shape": "ellipse" });
+const glow = (color: string, opacity: number) => ({ "underlay-color": color, "underlay-opacity": opacity, "underlay-padding": 9, "underlay-shape": "ellipse" });
 const STYLE = [
-  { selector: "node", style: { width: "data(size)", height: "data(size)", label: "data(caption)", color: CHALK, "font-family": SANS,
-      "text-valign": "bottom", "text-margin-y": LABEL_GAP, "text-wrap": "wrap", "text-max-width": "600px", "line-height": LINE_HEIGHT,
-      "text-outline-color": PAPER, "text-outline-width": 3, "border-width": 0 } },
-  { selector: "node[kind='decision']", style: { "background-color": DECISION, "font-size": LABEL.decision.size, "font-weight": 600, ...glow(GLOW, 0.22) } },
-  { selector: "node[kind='decision'][status!='active']", style: { "background-color": PAPER, "border-width": 3, "border-color": RED,
-      "border-style": "dashed", color: "#c9d8ea", "underlay-opacity": 0 } },
-  { selector: "node[decay='likely_outdated']", style: { "border-width": 4, "border-color": AMBER } },
-  { selector: "node[?security]", style: { "border-width": 4, "border-color": RED } },
-  { selector: "node[kind='file']", style: { shape: "rectangle", "background-color": LINE, "font-family": MONO, "font-size": LABEL.file.size, color: "#b4cfec" } },
-  { selector: "node[kind='person']", style: { "background-color": AMBER, color: AMBER, "font-size": LABEL.person.size } },
-  { selector: "node[kind='incident']", style: { shape: "diamond", "background-color": RED, color: RED, "font-size": LABEL.incident.size,
-      "font-weight": 600, ...glow(RED, 0.25) } },
-  { selector: "node[kind='pattern']", style: { shape: "hexagon", "background-color": RULE, color: RULE, "font-size": LABEL.pattern.size } },
-  { selector: "edge", style: { width: 1.5, "line-color": LINE, opacity: 0.75, "curve-style": "straight" } },
-  { selector: "edge[kind='DECIDED']", style: { "line-color": AMBER, opacity: 0.4 } },
-  { selector: "edge[kind='RELATES_TO']", style: { "line-color": RED, opacity: 0.95, width: 2.5 } },
-  { selector: "edge[kind='DEPENDS_ON'],edge[kind='SUPERSEDES']", style: { "line-color": CHALK, opacity: 0.95, width: 2.5,
-      "target-arrow-shape": "triangle", "target-arrow-color": CHALK } },
-  { selector: "edge[kind='SUPERSEDES']", style: { "line-color": RED, "target-arrow-color": RED, "line-style": "dashed" } },
-  { selector: ".faded", style: { opacity: 0.12 } },
-  { selector: "node.cited", style: { "underlay-opacity": 0.6, "underlay-padding": 14 } },
-  { selector: "edge.lit", style: { opacity: 1, width: 3 } },
+  { selector: "node", style: { width: "data(size)", height: "data(size)", label: "data(caption)", color: TEXT,
+      "font-family": `${MAP_FONT}, system-ui, sans-serif`, "text-valign": "bottom", "text-margin-y": LABEL_GAP, "text-wrap": "wrap",
+      "text-max-width": "600px", "line-height": LINE_HEIGHT, "text-outline-color": NIGHT, "text-outline-width": 3, "border-width": 0 } },
+  { selector: "node[kind='decision']", style: { "background-color": STAR, "font-size": LABEL.decision.size, "font-weight": 500, ...glow(BRASS, 0.2) } },
+  { selector: "node[?security]", style: { "border-width": 3, "border-color": CORAL } },
+  { selector: "node[decay='likely_outdated']", style: { "border-width": 4, "border-color": BRASS } },
+  { selector: "node[kind='decision'][status!='active']", style: { "background-color": NIGHT, "border-width": 2.5, "border-color": SEA,
+      "border-style": "dashed", color: SEA_TEXT, "underlay-opacity": 0 } },
+  { selector: "node[kind='file']", style: { "background-color": SEA, color: SEA_TEXT, "font-size": LABEL.file.size } },
+  { selector: "node[kind='person']", style: { "background-color": NIGHT, "border-width": 2.5, "border-color": BRASS, color: BRASS, "font-size": LABEL.person.size } },
+  { selector: "node[kind='incident']", style: { shape: "diamond", "background-color": CORAL, color: CORAL, "font-size": LABEL.incident.size,
+      "font-weight": 700, ...glow(CORAL, 0.25) } },
+  { selector: "node[kind='pattern']", style: { shape: "hexagon", "background-color": SEA, color: SEA_TEXT, "font-size": LABEL.pattern.size } },
+  { selector: "edge", style: { width: 1, "line-color": THREAD, opacity: 0.8, "curve-style": "straight" } },
+  { selector: "edge[kind='DECIDED']", style: { "line-color": BRASS, opacity: 0.36, "line-style": "dotted", width: 1.5 } },
+  { selector: "edge[kind='RELATES_TO']", style: { "line-color": CORAL, opacity: 0.9, width: 2 } },
+  { selector: "edge[kind='DEPENDS_ON'],edge[kind='SUPERSEDES']", style: { "line-color": STAR, opacity: 0.85, width: 1.75,
+      "target-arrow-shape": "triangle", "target-arrow-color": STAR } },
+  { selector: "edge[kind='SUPERSEDES']", style: { "line-style": "dashed" } },
+  { selector: ".faded", style: { opacity: 0.13 } },
+  { selector: "node.cited", style: { "underlay-opacity": 0.55, "underlay-padding": 16 } },
+  { selector: "edge.lit", style: { opacity: 1, width: 2.5 } },
 ];
 
 /** Light up these nodes and what they connect to, and dim the rest. An empty list clears it. */
@@ -83,12 +85,25 @@ export function lightUp(cy: cytoscape.Core, ids: string[]): void {
   hit.addClass("cited").connectedEdges().addClass("lit");
 }
 
-/** On a map larger than its panel, bring the lit nodes into view. */
+/** Slide the map so the lit marks are on screen and clear of the details panel. Clearing the marks slides it back. */
 export function reveal(cy: cytoscape.Core, ids: string[]): void {
+  const before = cy.scratch("slide") ?? { x: 0, y: 0 };
+  cy.panBy({ x: -before.x, y: -before.y });
+  const slide = { x: 0, y: 0 };
   const lit = cy.nodes().filter((n) => ids.includes(n.id()));
-  if (lit.empty()) return;
-  const { x1, x2, y1, y2 } = lit.renderedBoundingBox();
-  if (x1 < 0 || y1 < 0 || x2 > cy.width() || y2 > cy.height()) cy.center(lit);
+  if (lit.nonempty()) {
+    const free = cy.width() - (cy.width() >= PANEL_FROM ? PANEL_WIDTH : 0);
+    const around = lit.closedNeighborhood().renderedBoundingBox(), own = lit.renderedBoundingBox();
+    if (around.w <= free && around.h <= cy.height()) {
+      slide.x = around.x2 > free ? free - around.x2 : Math.max(-around.x1, 0);
+      slide.y = around.y2 > cy.height() ? cy.height() - around.y2 : Math.max(-around.y1, 0);
+    } else if (own.x1 < 0 || own.x2 > free || own.y1 < 0 || own.y2 > cy.height()) { // no room for its links: centre the mark
+      slide.x = (free - own.x1 - own.x2) / 2;
+      slide.y = (cy.height() - own.y1 - own.y2) / 2;
+    }
+    cy.panBy(slide);
+  }
+  cy.scratch("slide", slide);
 }
 
 function arrange(cy: cytoscape.Core, nodes: GraphNode[], edges: GraphEdge[]): void {
@@ -99,6 +114,7 @@ function arrange(cy: cytoscape.Core, nodes: GraphNode[], edges: GraphEdge[]): vo
   const map = layoutMap(nodes, edges, boxes, cy.width(), cy.height());
   cy.batch(() => map.points.forEach((point, id) => cy.getElementById(id).position(point)));
   const zoom = Math.max(Math.min(cy.width() / map.width, cy.height() / map.height), SMALL_SCREEN_ZOOM);
+  cy.scratch("slide", { x: 0, y: 0 });
   cy.viewport({ zoom, pan: { x: (cy.width() - map.width * zoom) / 2, y: (cy.height() - map.height * zoom) / 2 } });
 }
 
@@ -120,7 +136,11 @@ export function drawMap(create: typeof cytoscape, container: HTMLElement | undef
   });
   arrange(cy, nodes, edges);
   let resizing: ReturnType<typeof setTimeout>;
-  cy.on("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { if (!cy.destroyed()) arrange(cy, nodes, edges); }, 200); });
+  cy.on("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => {
+    if (cy.destroyed()) return;
+    arrange(cy, nodes, edges);
+    reveal(cy, cy.nodes(".cited").map((n) => n.id()));
+  }, 200); });
   lightUp(cy, lit);
   reveal(cy, lit);
   return cy;

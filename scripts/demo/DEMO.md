@@ -17,7 +17,7 @@ About 10 minutes. Run every step once the day before.
 ## 1. The memory (dashboard, Map)
 
 Show the map: the 24 decisions, linked to the files they govern and the people who made them.
-Click **KEEP-D-001**: the decision, what was rejected, why, who decided, the links to D-006 and D-011.
+Click **Fixed retry intervals for outbound calls** (KEEP-D-001): the decision, what was rejected, why, who decided, the links to D-006 and D-011.
 
 ## 2. A PR that breaks old decisions
 

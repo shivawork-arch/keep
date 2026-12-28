@@ -11,7 +11,7 @@ About 3 minutes. Set up with "Before class" in [DEMO.md](DEMO.md) first, and cop
 | Time | Show | Say |
 |---|---|---|
 | 0:00 | A plain title card: KEEP | "Teams decide things in pull request comments, then forget them. Six months later someone repeats the same mistake. KEEP remembers." |
-| 0:15 | Dashboard map. Click "Fixed retry intervals for outbound calls" | "This is the team's memory. White circles are decisions, linked to the files they govern and the people who made them. Here is one: fixed retry intervals, never exponential backoff, and the reason why." |
+| 0:15 | Dashboard map. Click "Fixed retry intervals for outbound calls" | "This is the team's memory. Bright circles are decisions, linked to the files they govern and the people who made them. Here is one: fixed retry intervals, never exponential backoff, and the reason why." |
 | 0:35 | Open the pull request from `demo-payment-retry` | "A new developer adds retries to payments. It looks harmless." |
 | 0:50 | KEEP's comment. Scroll slowly | "KEEP found the old decisions this breaks. It quotes the line, the decision, and who made it. With no idempotency key, this could charge a customer twice." |
 | 1:20 | Reply `keep: accidental`, then KEEP's answer | "I tell it that was a mistake, and the decisions stand. Only people with write access can give KEEP commands." |
