@@ -20,7 +20,7 @@ backoff, and nobody remembers why it was banned. KEEP remembers, and says so on 
 | Daily | **Follow-Up**, **Health Auditor**, **Decision Decay**, **Guardrail Builder** | Nudge unanswered conflicts; keep a health-report issue; re-check decisions whose code changed a lot; turn feedback repeated in 3+ PRs into proposed coding rules. |
 | On demand | **Ask**, **Onboarding**, **Migrate** | Answer questions from memory (also from the dashboard); a brief for new developers; build memory from past PRs. |
 
-The dashboard shows the memory as a graph (files on the left, people on the right, decisions between
+The dashboard shows the memory as a graph (decisions linked to the files they govern and the people who made
 them), with decisions, change log, health report and onboarding brief, and an ask box whose answers
 light up the decisions they cite.
 

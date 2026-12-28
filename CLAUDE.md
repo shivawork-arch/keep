@@ -13,7 +13,7 @@ KEEP (Knowledge Engine for Engineering Precedent) gives a codebase memory of pas
 | Memory records | MongoDB | Stores full decision, pattern rule, ledger and spec records |
 | Knowledge graph | Neo4j | Nodes and links between decisions, files, people, PRs, incidents |
 | Search by meaning | Neo4j vector index | Find similar decisions and follow their links in one query |
-| Graph drawing | Cytoscape.js | "Wine and cheese" layout: files pinned left, people pinned right, decisions clustered in the middle |
+| Graph drawing | Cytoscape.js | Free-form network: decisions as circles sized by their links, placed so labels never overlap and few lines cross. Same memory, same map |
 | Dashboard | Next.js + React | Best fit for Cytoscape.js |
 | Hosting | Local first, deploy later | Choose a host once it works |
 | Tunnel for GitHub webhooks while local | Cloudflare Tunnel | Free. Quick tunnel URL changes on restart; a stable URL needs a named tunnel and a domain on Cloudflare |
