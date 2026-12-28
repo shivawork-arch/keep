@@ -6,7 +6,7 @@ import { ago, shortId } from "@/lib/insights";
 export type Open = (id: string) => void;
 
 export function Logo() {
-  return <h1 className="logo"><i aria-hidden="true" className="del">-</i><i aria-hidden="true" className="add">+</i>KEEP</h1>;
+  return <h1 className="logo">KEEP</h1>;
 }
 
 export function Panel({ title, note, className = "", children }: { title: string; note?: ReactNode; className?: string; children: ReactNode }) {
@@ -20,7 +20,7 @@ export function Panel({ title, note, className = "", children }: { title: string
 
 /** A KEEP ID that opens the record it names. */
 export function Id({ id, open, old }: { id: string; open: Open; old?: boolean }) {
-  return <button className={`id ${old ? "I" : id.charAt(5)}`} onClick={() => open(id)} aria-label={`Open ${id}`}>{shortId(id)}</button>;
+  return <button className={old ? "id old" : "id"} onClick={() => open(id)} aria-label={`Open ${id}`}>{shortId(id)}</button>;
 }
 
 /** A choice, written the way code review shows one: what was rejected, then what was decided. */
@@ -33,11 +33,11 @@ export function Diff({ no, yes, code = false }: { no?: string | null; yes?: stri
   );
 }
 
-export function DecisionCard({ d, open, lead, why = true, tag }: { d: GraphNode; open: Open; lead?: string; why?: boolean; tag?: ReactNode }) {
+export function DecisionCard({ d, open, lead, why = true, broken }: { d: GraphNode; open: Open; lead?: string; why?: boolean; broken?: number }) {
   return (
     <article className="card">
       {lead && <small>{lead}</small>}
-      <div className="cardhead"><Id id={d.id} open={open} old={d.status !== "active"} /><h3>{d.label}</h3>{tag}</div>
+      <div className="cardhead"><Id id={d.id} open={open} old={d.status !== "active"} /><h3>{d.label}</h3>{broken && <Broken times={broken} />}</div>
       <Diff no={d.rejected} yes={d.decision} />
       {why && <p className="why">{d.reason}</p>}
     </article>
@@ -45,7 +45,7 @@ export function DecisionCard({ d, open, lead, why = true, tag }: { d: GraphNode;
 }
 
 export function Broken({ times }: { times: number }) {
-  return <span className="tag red" title={`${times} reviewed pull request(s) broke this decision`}>broken {times}×</span>;
+  return <span className="broken">broken {times === 1 ? "once" : `${times} times`}</span>;
 }
 
 const OUTCOMES: [Outcome, string, string][] = [["open", "to fix", "red"], ["fixed", "fixed", "green"], ["kept", "kept on purpose", "amber"], ["answered", "answered", ""]];
@@ -65,12 +65,11 @@ export function ReviewList({ reviews, now, open, mixed, showIds = true, empty = 
               <h3>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{name}</a> : name}{mixed && r.sample && <Sample />}</h3>
               {showIds && ids.length > 0 && <p className="ids">{ids.map((id) => <Id key={id} id={id} open={open} />)}</p>}
             </div>
-            <p className="tags">
-              {!ids.length && <span className="tag">no conflicts</span>}
-              {OUTCOMES.map(([outcome, words, tone]) => {
-                const n = r.conflicts.filter((c) => c.outcome === outcome).length;
-                return n > 0 && <span key={outcome} className={`tag ${tone}`}>{n} {words}</span>;
-              })}
+            <p className="outcome">
+              {!ids.length && <span className="empty">no conflicts</span>}
+              {OUTCOMES.map(([outcome, words, tone]) => [r.conflicts.filter((c) => c.outcome === outcome).length, words, tone] as const)
+                .filter(([n]) => n)
+                .map(([n, words, tone], i) => <span key={words}>{i > 0 && ", "}<span className={tone}>{n} {words}</span></span>)}
             </p>
             <time dateTime={r.reviewed_at}>{ago(r.reviewed_at, now)}</time>
           </li>
@@ -112,11 +111,11 @@ export function IncidentList({ incidents, broken, open, mixed }: {
   );
 }
 
-export function Bars({ rows, tone, empty }: { rows: { key: string; label: ReactNode; n: number }[]; tone: "red" | "amber" | "green"; empty: string }) {
+export function Bars({ rows, empty }: { rows: { key: string; label: ReactNode; n: number }[]; empty: string }) {
   if (!rows.length) return <p className="empty">{empty}</p>;
   const most = Math.max(...rows.map((r) => r.n));
   return (
-    <ul className={`bars ${tone}`}>
+    <ul className="bars">
       {rows.map((r) => <li key={r.key}><span>{r.label}</span><i aria-hidden="true"><b style={{ width: `${(100 * r.n) / most}%` }} /></i><em>{r.n}</em></li>)}
     </ul>
   );
@@ -124,5 +123,5 @@ export function Bars({ rows, tone, empty }: { rows: { key: string; label: ReactN
 
 /** Marks one made-up record where real ones stand beside it. */
 export function Sample() {
-  return <span className="tag amber sampletag">sample</span>;
+  return <span className="sample">sample</span>;
 }

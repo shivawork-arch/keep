@@ -27,8 +27,6 @@ export default function LoginPage() {
   return (
     <main className="login">
       <Logo />
-      <p className="diff"><span className="del">Ask around, and hope somebody remembers</span>
-        <span className="add">Read what this team decided, and why</span></p>
       <form method="post" onSubmit={submit}>
         <label htmlFor="password">Password</label>
         <div className="ask">

@@ -108,10 +108,10 @@ export default function Dashboard() {
         <form className="ask" onSubmit={submit}>
           <label className="sr" htmlFor="q">Ask the team&apos;s memory</label>
           <input id="q" value={question} onChange={(e) => setQuestion(e.target.value)}
-                 placeholder="Ask why, for example: why can't we use exponential backoff?" autoComplete="off" />
+                 placeholder="Ask about a decision" autoComplete="off" />
           <button type="submit" disabled={asking || question.trim().length < 3}>{asking ? "Asking…" : "Ask"}</button>
         </form>
-        {memory?.sampleNote && <span className="tag amber" title="The team and its decisions are made up.">{memory.sampleNote}</span>}
+        {memory?.sampleNote && <span className="amber" title="The team and its decisions are made up.">{memory.sampleNote}</span>}
         <button className="quiet" onClick={load}>Refresh</button>
         <button className="quiet" onClick={() => logout().catch((e: Error) => setError(e.message))}>Log out</button>
       </header>
@@ -136,9 +136,7 @@ export default function Dashboard() {
 
       {stats && memory && (
         <footer className="status">
-          <span className={memory.outOfStep === 0 ? "ok" : "bad"}>{memory.outOfStep === 0 ? "memory in step" : memory.outOfStep === null ? "graph database not answering" : `${plural(memory.outOfStep, "record")} out of step`}</span>
-          <span>{plural(stats.active, "active decision")}</span><span>{plural(stats.patterns, "coding rule")}</span>
-          <span>{plural(stats.incidents, "incident")}</span><span>{plural(stats.commits, "commit")}</span>
+          <span className={memory.outOfStep === 0 ? undefined : "red"}>{memory.outOfStep === 0 ? "MongoDB and Neo4j in step" : memory.outOfStep === null ? "graph database not answering" : `${plural(memory.outOfStep, "record")} out of step`}</span>
           <span>{stats.usage.calls} of {stats.usage.call_cap} Claude calls today</span>
         </footer>
       )}

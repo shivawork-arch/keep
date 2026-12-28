@@ -4,8 +4,7 @@ import type { GraphEdge, GraphNode } from "@/lib/api";
 import { layoutMap, type Box } from "./map-layout.ts";
 
 const TEXT = "#dfe5ec", SOFT = "#94a1b3", PANEL = "#1a1e25";
-const GREEN = "#4cc38a", GREEN_FILL = "#14322a", RED = "#ff7b86", RED_FILL = "#3a1d24";
-const AMBER = "#e9b44c", AMBER_FILL = "#38301b", BLUE = "#7cb7ff";
+const GREEN = "#3f9a6f", AMBER = "#c9973a", RED = "#ff7b86", BLUE = "#7cb7ff";
 /** Labels are painted on a canvas, so these fonts must be loaded before the map is drawn. */
 export const MAP_FONT = '"IBM Plex Sans"', MAP_CODE_FONT = '"JetBrains Mono"';
 const READABLE = 0.6, SMALL_SCREEN_ZOOM = 0.85; // a map that must shrink below the first is shown in part, at the second
@@ -56,11 +55,11 @@ const STYLE = [
   { selector: "node", style: { width: "data(size)", height: "data(size)", label: "data(caption)", color: TEXT,
       "font-family": `${MAP_FONT}, system-ui, sans-serif`, "text-valign": "bottom", "text-margin-y": LABEL_GAP, "text-wrap": "wrap",
       "text-max-width": "600px", "line-height": LINE_HEIGHT, "text-outline-color": PANEL, "text-outline-width": 3, "border-width": 0 } },
-  { selector: "node[kind='decision']", style: { shape: "round-rectangle", "background-color": GREEN_FILL, "border-width": 2, "border-color": GREEN,
+  { selector: "node[kind='decision']", style: { shape: "rectangle", "background-color": GREEN,
       "font-size": LABEL.decision.size, "font-weight": 600 } },
-  { selector: "node[?security]", style: { "background-color": AMBER_FILL, "border-color": AMBER } },
-  { selector: "node[decay='likely_outdated']", style: { "border-style": "dashed", "border-color": AMBER } },
-  { selector: "node[kind='decision'][status!='active']", style: { "background-color": RED_FILL, "border-color": RED, "border-style": "dashed", color: SOFT } },
+  { selector: "node[?security]", style: { "background-color": AMBER } },
+  { selector: "node[decay='likely_outdated']", style: { "border-width": 2, "border-style": "dashed", "border-color": TEXT } },
+  { selector: "node[kind='decision'][status!='active']", style: { "background-color": PANEL, "border-width": 2, "border-color": RED, "border-style": "dashed", color: SOFT } },
   { selector: "node[kind='file']", style: { "background-color": SOFT, color: SOFT, "font-size": LABEL.file.size,
       "font-family": `${MAP_CODE_FONT}, ui-monospace, monospace` } },
   { selector: "node[kind='person']", style: { "background-color": BLUE, color: BLUE, "font-size": LABEL.person.size } },
@@ -72,7 +71,7 @@ const STYLE = [
   { selector: "edge[kind='SUPERSEDES']", style: { "line-color": RED, opacity: 0.8, width: 1.75, "line-style": "dashed",
       "target-arrow-shape": "triangle", "target-arrow-color": RED } },
   { selector: ".faded", style: { opacity: 0.13 } },
-  { selector: "node.cited", style: { "underlay-color": TEXT, "underlay-opacity": 0.2, "underlay-padding": 10, "underlay-shape": "round-rectangle" } },
+  { selector: "node.cited", style: { "border-width": 3, "border-style": "solid", "border-color": TEXT } },
   { selector: "edge.lit", style: { opacity: 1, width: 2.5 } },
 ];
 
