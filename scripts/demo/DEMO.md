@@ -40,12 +40,13 @@ Open a PR from **demo-orders-pagination**.
 `src/api/orders.py` is not governed by any decision. KEEP still flags D-007 (cursor pagination),
 found by meaning alone. This is the weak spot of path-only lookup, fixed.
 
-## 4. A clean PR costs nothing
+## 4. A clean PR gets one line
 
 Open a PR from **demo-slugify** (title `Add slugify helper`).
-Expected: "Nothing in memory touches this change. Skipped the deep review." No Claude call, so the count in the
-dashboard's title block does not move. This one is close to the line (best match 0.799, limit 0.80): with a longer
-description KEEP may ask Claude and answer "No conflicts with past decisions" instead. Both are correct.
+Expected: "No conflicts with past decisions. Checked 1 file(s) against N related decision(s)."
+
+Its best match scores 0.80, right at `REVIEW_MIN_SCORE`, so KEEP makes one Claude call to be sure. When nothing
+reaches that score it answers "Nothing in memory touches this change" and makes no Claude call.
 
 ## 5. KEEP learns from a merge
 
