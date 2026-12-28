@@ -135,8 +135,9 @@ async def handle_reply(settings, db, driver, embedder, gh, req: ReplyRequest) ->
                 "Name one, e.g. `keep: discuss KEEP-D-001`.\n\n— KEEP"))
         elif command == "accidental":
             ids = ", ".join(d.id for d in decisions)
+            stands = "stands" if len(decisions) == 1 else "stand"
             out = ReplyOutcome(action="accidental", targets=[d.id for d in decisions], comment=(
-                f"**KEEP:** Noted, @{req.author}. {ids} stands. I'll check the next push.\n\n— KEEP"))
+                f"**KEEP:** Noted, @{req.author}. {ids} {stands}. I'll check the next push.\n\n— KEEP"))
         elif command == "discuss":
             people = sorted({p for d in decisions for p in d.decided_by} - {req.author})
             ids = ", ".join(f"**{d.id}** · {d.title}" for d in decisions)

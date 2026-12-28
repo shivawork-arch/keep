@@ -171,6 +171,14 @@ def test_accidental_keeps_decision(monkeypatch):
     assert "KEEP-D-001 stands" in gh.posted[0]
 
 
+def test_accidental_with_two_decisions_reads_as_plural():
+    db = flagged_db()
+    run(save_decision(db, FakeDriver(), FakeEmbedder(), RETRY))
+    gh = FakeGH()
+    run(handle_reply(S, db, FakeDriver(), FakeEmbedder(), gh, req("keep: accidental KEEP-D-001 KEEP-D-002")))
+    assert "KEEP-D-001, KEEP-D-002 stand." in gh.posted[0]
+
+
 def test_discuss_pings_deciders_not_author():
     gh = FakeGH()
     out = run(handle_reply(S, flagged_db(), FakeDriver(), FakeEmbedder(), gh, req("keep: discuss", author="bob")))
