@@ -1,17 +1,17 @@
 # KEEP demo runbook
 
-About 10 minutes. Run every step once the day before.
+About 10 minutes. Run every step once the day before. Start each command in the folder that holds this repo.
 
-## Before class
+## Before you start
 
-1. `powershell -ExecutionPolicy Bypass -File C:\Users\shiva\keep\scripts\start.ps1`
+1. `powershell -ExecutionPolicy Bypass -File scripts\start.ps1`
 2. Put the printed URL in keep-sandbox → Settings → Webhooks → Payload URL.
-3. Reset memory to the seed: `cd C:\Users\shiva\keep\backend; python reset_memory.py ..\scripts\seed.json`
+3. Reset memory to the seed: `cd backend; python reset_memory.py ..\scripts\seed.json`
    This deletes what KEEP remembers now, so back it up first if you need it.
 4. The four `demo-*` branches are already on keep-sandbox. Only if one is missing or changed, rebuild them with
-   `powershell -ExecutionPolicy Bypass -File C:\Users\shiva\keep\scripts\demo\prepare.ps1` (it force-pushes them).
+   `powershell -ExecutionPolicy Bypass -File scripts\demo\prepare.ps1` (it force-pushes them).
 5. Close old PRs in keep-sandbox so only the demo ones show.
-6. `cd C:\Users\shiva\keep\dashboard; npm run dev`, then open http://localhost:3000.
+6. `cd dashboard; npm run dev`, then open http://localhost:3000.
 7. Check: `curl.exe http://localhost:8000/health` shows all ok, and the dashboard shows 25 active decisions.
 
 ## 1. The memory (dashboard, Map)
@@ -88,4 +88,4 @@ The answer cites D-006 and the cited decisions light up on the map.
 - No KEEP comment: GitHub → Webhooks → Recent Deliveries. Red = tunnel died → rerun `scripts\tunnel.ps1`, update the URL, Redeliver.
 - Dashboard says it can't reach the API: uvicorn is not running.
 - Anything else: call the agent directly, e.g.
-  `$key = (Select-String -Path C:\Users\shiva\keep\.env -Pattern '^KEEP_API_KEY=(.+)$').Matches[0].Groups[1].Value; Invoke-RestMethod -Method Post -Uri http://localhost:8000/agents/pr-review -Headers @{"X-KEEP-Key"=$key} -ContentType "application/json" -Body '{"repo":"shivawork-arch/keep-sandbox","number":N,"post":false}'`
+  `$key = (Select-String -Path .env -Pattern '^KEEP_API_KEY=(.+)$').Matches[0].Groups[1].Value; Invoke-RestMethod -Method Post -Uri http://localhost:8000/agents/pr-review -Headers @{"X-KEEP-Key"=$key} -ContentType "application/json" -Body '{"repo":"shivawork-arch/keep-sandbox","number":N,"post":false}'`

@@ -1,5 +1,5 @@
 # Bring all of KEEP up after a reboot or sleep: Docker services, FastAPI, tunnel.
-# Run:  powershell -ExecutionPolicy Bypass -File C:\Users\shiva\keep\scripts\start.ps1
+# Run:  powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
