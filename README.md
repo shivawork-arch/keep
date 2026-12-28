@@ -80,6 +80,8 @@ Then:
 3. Optional seed data: `cd backend; python reset_memory.py ..\scripts\seed.json`
 4. Dashboard: `cd dashboard; npm install; npm run dev` → http://localhost:3000, then log in with DASHBOARD_PASSWORD
 
+Demo: [runbook](scripts/demo/DEMO.md) and [video shot list](scripts/demo/VIDEO.md).
+
 Tests: `cd backend; pytest -q` and `cd dashboard; npm test` (needs Node 22.18+).
 
 ## Put it on a server
