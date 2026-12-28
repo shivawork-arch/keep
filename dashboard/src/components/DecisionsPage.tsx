@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { GraphNode } from "@/lib/api";
 import type { Memory, PageProps } from "@/components/Dashboard";
-import { Tags } from "@/components/MapPage";
+import { Standing } from "@/components/MapPage";
 import { Broken, DecisionCard, Diff, IncidentList, Panel, ReviewList, Sample } from "@/components/ui";
-import { folderOf, linkedTo, neighbours, plural, shortId } from "@/lib/insights";
+import { folderOf, linkedTo, neighbours, shortId } from "@/lib/insights";
 
 const FILTERS: Record<string, (d: GraphNode, m: Memory) => boolean> = {
   All: () => true,
@@ -31,7 +31,7 @@ export default function DecisionsPage({ memory: m, open, current, place, clearPl
 
   return (
     <div className="page decisions">
-      <Panel title="All decisions" note={`${m.decisions.length} on record`} className="list">
+      <Panel title="All decisions" className="list">
         <div className="filters">
           {place && <button className="place" onClick={clearPlace} aria-label={`Stop showing only ${place}`}>{place} ×</button>}
           {Object.entries(FILTERS).map(([name, test]) => (
@@ -42,7 +42,7 @@ export default function DecisionsPage({ memory: m, open, current, place, clearPl
           {shown.map((x) => (
             <li key={x.id}>
               <button aria-current={x === d ? "true" : undefined} onClick={() => open(x.id)}>
-                <span className={`id ${x.status === "active" ? "D" : "I"}`}>{shortId(x.id)}</span>
+                <span className={x.status === "active" ? "id" : "id old"}>{shortId(x.id)}</span>
                 <span className="name">{x.label}{m.mixed && x.sample && <Sample />}<small>{x.files?.join("  ")}</small></span>
                 {m.broken.has(x.id) && <Broken times={m.broken.get(x.id)!} />}
               </button>
@@ -62,7 +62,7 @@ function Detail({ d, m, open, showOnMap }: { d: GraphNode; m: Memory; open: (id:
   return (
     <>
       <Panel title={d.id} note={<button className="action" onClick={() => showOnMap(d.id)}>Show on the map</button>}>
-        <div className="decisionhead"><h3>{d.label}</h3><Tags d={d} /></div>
+        <div className="decisionhead"><h3>{d.label}</h3><Standing d={d} /></div>
         <div className="big"><Diff no={d.rejected} yes={d.decision} /></div>
         <div className="facts">
           <div><h4>Why</h4><p>{d.reason}</p><h4>Rule for future code</h4><p>{d.rule}</p></div>
@@ -92,7 +92,7 @@ function Detail({ d, m, open, showOnMap }: { d: GraphNode; m: Memory; open: (id:
         </div>
       </div>
       {near.length > 0 && (
-        <Panel title="Also decided for the same folders" note={plural(near.length, "decision")}>
+        <Panel title="Also decided for the same folders">
           <div className="three">{near.map((n) => <DecisionCard key={n.id} d={n} open={open} />)}</div>
         </Panel>
       )}

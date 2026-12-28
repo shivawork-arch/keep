@@ -10,9 +10,9 @@ export default function HealthPage({ memory: m, open }: PageProps) {
   const fates = [[outcome.fixed, "fixed"], [outcome.open, "to fix"], [outcome.kept, "kept"], [outcome.answered, "answered"]].filter(([n]) => n).map((x) => x.join(" "));
   const sync = m.outOfStep === null ? ["Unknown", "Neo4j did not answer"] : m.outOfStep ? [m.outOfStep, "run POST /sync/repair"] : ["In step", "checked just now"];
   const totals = [
-    [active.length, "active decisions", `${old} superseded`], [m.reviews.length, "pull requests reviewed", `${clear} with no conflicts`],
-    [caught, "conflicts caught", fates.join(", ") || "none so far"], [m.incidents.length, "incidents linked", `${plural(linked, "decision")} involved`],
-    [sync[0], m.outOfStep ? "records out of step" : "MongoDB and Neo4j", sync[1]],
+    [active.length, "Active decisions", `${old} superseded`], [m.reviews.length, "Pull requests reviewed", `${clear} with no conflicts`],
+    [caught, "Conflicts caught", fates.join(", ") || "none so far"], [m.incidents.length, "Incidents linked", `${plural(linked, "decision")} involved`],
+    [sync[0], m.outOfStep ? "Records out of step" : "MongoDB and Neo4j", sync[1]],
   ];
   const attention = [
     ...active.filter((d) => d.decay === "likely_outdated").map((d) => ({ d, why: "The code changed a lot since. It may be outdated." })),
@@ -22,19 +22,21 @@ export default function HealthPage({ memory: m, open }: PageProps) {
   const most = Math.max(...m.usage.map((u) => u.calls), 1);
   return (
     <div className="page health">
-      <dl className="totals">{totals.map(([n, name, note]) => <div key={name}><dt>{name}</dt><dd>{n}</dd><small>{note}</small></div>)}</dl>
-      <Panel title="Reviewed pull requests" note="what KEEP found, and what happened next"><ReviewList reviews={m.reviews.slice(0, 20)} now={m.now} open={open} mixed={m.mixed} /></Panel>
+      <div className="stack">
+        <Panel title="Summary"><dl className="totals">{totals.map(([n, name, note]) => <div key={name}><dt>{name}</dt><dd>{n}</dd><small>{note}</small></div>)}</dl></Panel>
+        <Panel title="Reviewed pull requests"><ReviewList reviews={m.reviews.slice(0, 20)} now={m.now} open={open} mixed={m.mixed} /></Panel>
+      </div>
       <div className="stack">
         {attention.length > 0 && <Panel title="Needs a look"><ul className="rows incidents">{attention.map(({ d, why }) => (
           <li key={d.id + why}><Id id={d.id} open={open} /><div><h3>{d.label}</h3><small>{why}</small></div></li>))}</ul></Panel>}
         <Panel title="Decisions broken most often" note="pull requests">
-          <Bars tone="red" empty="No conflict found yet." rows={[...m.broken].slice(0, 7).map(([id, n]) => (
+          <Bars empty="No conflict found yet." rows={[...m.broken].slice(0, 7).map(([id, n]) => (
             { key: id, n, label: <><Id id={id} open={open} /> {m.decisions.find((d) => d.id === id)?.label}</> }))} />
         </Panel>
         <Panel title="Busy files with no decision" note="recorded commits">
-          <Bars tone="amber" empty="Every file in the recorded commits is covered by a decision." rows={m.gaps.map((g) => ({ key: g.file, n: g.commits, label: <code>{g.file}</code> }))} />
+          <Bars empty="Every file in the recorded commits is covered by a decision." rows={m.gaps.map((g) => ({ key: g.file, n: g.commits, label: <code>{g.file}</code> }))} />
         </Panel>
-        <Panel title="Decisions by folder"><Bars tone="green" empty="No decision covers a file yet." rows={m.folders.slice(0, 9).map((f) => ({ key: f.path, n: f.decisions, label: <code>{f.path}</code> }))} /></Panel>
+        <Panel title="Decisions by folder"><Bars empty="No decision covers a file yet." rows={m.folders.slice(0, 9).map((f) => ({ key: f.path, n: f.decisions, label: <code>{f.path}</code> }))} /></Panel>
       </div>
       <div className="stack">
         <Panel title="Claude calls, last 14 days" note={`limit ${m.callCap} a day`}>
@@ -42,7 +44,7 @@ export default function HealthPage({ memory: m, open }: PageProps) {
             <li key={u.date} title={`${u.date}: ${plural(u.calls, "call")}`}><em>{u.calls}</em><i style={{ height: `${(100 * u.calls) / most}%` }} /><small>{Number(u.date.slice(8))}</small></li>))}</ol>
         </Panel>
         <Panel title="Incidents and the decisions behind them"><IncidentList incidents={m.incidents} broken={m.behind} open={open} mixed={m.mixed} /></Panel>
-        <Panel title="Latest commits" note="risk judged by KEEP"><CommitList commits={m.commits.slice(0, 6)} now={m.now} mixed={m.mixed} /></Panel>
+        <Panel title="Latest commits"><CommitList commits={m.commits.slice(0, 6)} now={m.now} mixed={m.mixed} /></Panel>
       </div>
     </div>
   );
