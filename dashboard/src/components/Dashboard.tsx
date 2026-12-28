@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import ReactMarkdown from "react-markdown";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import Graph from "@/components/Graph";
 import { ask, get, logout, type AskAnswer, type GraphEdge, type GraphNode, type Stats } from "@/lib/api";
+import { Markdown } from "@/lib/markdown";
 
 const SHEETS = ["Map & Health", "Decisions & Onboarding"] as const;
 type Sheet = (typeof SHEETS)[number];
@@ -44,7 +44,9 @@ export default function Dashboard() {
         get<{ markdown: string }>("/health-report"),
         get<{ markdown: string }>("/onboarding"),
       ]);
-      setStats(s); setGraph(g); setHealth(h.markdown); setOnboarding(o.markdown);
+      setStats(s);
+      setGraph((old) => (JSON.stringify(old) === JSON.stringify(g) ? old : g)); // same memory: keep the map as the reader left it
+      setHealth(h.markdown); setOnboarding(o.markdown);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -52,6 +54,7 @@ export default function Dashboard() {
 
   useEffect(() => { load(); }, [load]);
   const onSelect = useCallback((n: GraphNode | null) => setSelected(n), []);
+  const lit = useMemo(() => (selected ? [selected.id] : reply?.a?.cited.map((c) => c.id) ?? []), [selected, reply]);
   const decisions = (graph?.nodes ?? []).filter((n) => n.kind === "decision")
     .sort((a, b) => a.id.localeCompare(b.id));
 
@@ -82,16 +85,15 @@ export default function Dashboard() {
       {sheet === "Map & Health" && graph && (
         <div className="split">
         <section className="map" aria-label="Decision map">
-          {!selected && !reply && <p className="hint">Files on the left, people on the right, decisions between them. Click any mark.</p>}
-          <Graph nodes={graph.nodes} edges={graph.edges} onSelect={onSelect}
-                 highlight={!selected && reply?.a ? reply.a.cited.map((c) => c.id) : undefined} />
+          {!selected && !reply && <p className="hint">Click any decision, file or person to see what it connects to.</p>}
+          <Graph nodes={graph.nodes} edges={graph.edges} onSelect={onSelect} lit={lit} />
+        </section>
+        <div className="col">
           {selected && <Callout n={selected} onClose={() => setSelected(null)} />}
           {!selected && reply && <Answer r={reply} onClose={() => setReply(null)}
             onOpen={(id) => setSelected(graph.nodes.find((n) => n.id === id) ?? null)} />}
-        </section>
-        <div className="col">
-          {stats && <TitleBlock s={stats} />}
-          <section className="doc pane" aria-label="Health report"><ReactMarkdown>{health}</ReactMarkdown></section>
+          {stats && !selected && !reply && <TitleBlock s={stats} />}
+          <section className="doc pane" aria-label="Health report"><Markdown text={health} /></section>
         </div>
         </div>
       )}
@@ -114,7 +116,7 @@ export default function Dashboard() {
             </tbody>
           </table>
         </section>
-        <section className="doc pane" aria-label="Onboarding guide"><ReactMarkdown>{onboarding}</ReactMarkdown></section>
+        <section className="doc pane" aria-label="Onboarding guide"><Markdown text={onboarding} /></section>
         </div>
       )}
     </main>
@@ -165,7 +167,7 @@ function TitleBlock({ s }: { s: Stats }) {
       {rows.map(([k, v]) => <div className="row" key={k}><span className="k">{k}</span><span className="v">{v}</span></div>)}
       <div className="key">
         <span><i className="sw file" />file</span><span><i className="sw decision" />decision</span>
-        <span><i className="sw old" />superseded</span><span><i className="sw rule" />rule</span>
+        <span><i className="sw security" />security</span><span><i className="sw old" />superseded</span><span><i className="sw rule" />coding rule</span>
         <span><i className="sw incident" />incident</span><span><i className="sw person" />person</span>
       </div>
     </aside>

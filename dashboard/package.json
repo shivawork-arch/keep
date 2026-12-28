@@ -7,14 +7,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/lib/session.test.mjs"
+    "test": "node --test \"src/lib/*.test.mjs\""
   },
   "dependencies": {
     "cytoscape": "^3.34.4",
     "next": "16.5.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-markdown": "^10.1.0"
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "4.0.1"
   },
   "devDependencies": {
     "@types/cytoscape": "^3.21.9",
