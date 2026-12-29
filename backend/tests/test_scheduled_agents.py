@@ -13,7 +13,8 @@ from app.store import save_decision
 from tests.fakes import FakeDB, FakeDriver, FakeEmbedder
 
 S = SimpleNamespace(daily_call_cap=200, daily_token_cap=2_000_000)
-NOW = datetime(2027, 1, 1, tzinfo=timezone.utc)
+# Decisions are saved with the real clock, so the agents run some days after it. A fixed date here would expire.
+NOW = datetime.now(timezone.utc) + timedelta(days=10)
 
 
 def run(c):
