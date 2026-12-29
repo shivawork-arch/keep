@@ -104,6 +104,10 @@ Tests: `cd backend; pytest -q` and `cd dashboard; npm test` (needs Node 22.18+).
 - In subscription mode, Migrate and Decision Decay make calls one after another (the Batch API is only
   available with an API key).
 
+## Licence
+
+[MIT](LICENSE)
+
 ---
 
 Inspired by LORE (GitLab AI Hackathon 2026). KEEP is a rebuild on a different stack with new agents.
